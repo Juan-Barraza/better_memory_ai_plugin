@@ -1,0 +1,15 @@
+.env
+.cache/
+__pycache__/
+*.pyc
+*.db
+*.db-wal
+*.db-shm
+.venv/
+.agent-memory/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+results/*.csv
+!results/.gitkeep

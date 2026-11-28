@@ -1,0 +1,59 @@
+{
+  "name": "agent-memory",
+  "version": "0.1.0",
+  "description": "Memoria local compartida entre agentes: hilo de la conversación, hechos con validez temporal y episodios, con presupuesto de tokens",
+  "author": {
+    "name": "Equipo better_memory_ai_plugin (DevFest Cartagena 2026)"
+  },
+  "repository": "https://github.com/Juan-Barraza/better_memory_ai_plugin",
+  "license": "MIT",
+  "keywords": [
+    "memory",
+    "memoria",
+    "mcp",
+    "context"
+  ],
+  "userConfig": {
+    "recall_budget": {
+      "type": "number",
+      "title": "Presupuesto de memoria (tokens)",
+      "description": "Máximo de tokens que la memoria agrega a cada prompt",
+      "default": 400,
+      "min": 50,
+      "max": 2000
+    },
+    "incremental": {
+      "type": "boolean",
+      "title": "Inyección incremental",
+      "description": "No repetir lo ya inyectado en la sesión",
+      "default": true
+    },
+    "auto_recall": {
+      "type": "boolean",
+      "title": "Recordar en cada prompt",
+      "description": "Inyectar memoria relevante automáticamente",
+      "default": true
+    },
+    "scope": {
+      "type": "string",
+      "title": "Alcance",
+      "description": "project (una memoria por proyecto) o global",
+      "default": "project"
+    }
+  },
+  "mcpServers": {
+    "agent-memory": {
+      "command": "agent-memory",
+      "args": [
+        "mcp",
+        "--agent",
+        "claude-code"
+      ],
+      "env": {
+        "AGENT_MEMORY_RECALL_BUDGET": "${user_config.recall_budget}",
+        "AGENT_MEMORY_INCREMENTAL": "${user_config.incremental}",
+        "AGENT_MEMORY_SCOPE": "${user_config.scope}"
+      }
+    }
+  }
+}

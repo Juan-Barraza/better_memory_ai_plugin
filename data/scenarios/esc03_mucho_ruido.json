@@ -1,0 +1,375 @@
+{
+  "id": "esc03_mucho_ruido",
+  "split": "dev",
+  "sessions": [
+    {
+      "time": "2026-05-02T20:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Hola, soy Tomás, acabo de llegar al hotel del congreso."
+        },
+        {
+          "role": "assistant",
+          "content": "¡Bienvenido, Tomás!"
+        },
+        {
+          "role": "user",
+          "content": "jaja qué día tan largo"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "¿viste el partido de anoche?"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "hace un calor terrible hoy"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "estoy tomando un tinto"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "mi celular se quedó sin batería otra vez"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "ayer vi una serie de detectives"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "el tráfico estaba imposible"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "me encanta la música de los ochenta"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "creo que va a llover más tarde"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "qué hambre tengo ya"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "Por cierto, me asignaron la habitación 314."
+        },
+        {
+          "role": "assistant",
+          "content": "Anotado."
+        },
+        {
+          "role": "user",
+          "content": "el wifi está lentísimo"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "hoy me levanté tarde"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "estoy pensando en cortarme el pelo"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "mi vecino está remodelando y hace mucho ruido"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "el fin de semana fue tranquilo"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "qué pereza los lunes"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "tengo que comprar pilas para el control"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "la película que vi estuvo regular"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "me tomé dos cafés ya"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "el perro del vecino ladró toda la noche"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        }
+      ]
+    },
+    {
+      "time": "2026-05-03T21:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "estoy tomando un tinto"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "mi celular se quedó sin batería otra vez"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "ayer vi una serie de detectives"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "el tráfico estaba imposible"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "me encanta la música de los ochenta"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "creo que va a llover más tarde"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "qué hambre tengo ya"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "el wifi está lentísimo"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "Me cambiaron a la habitación 207 porque la otra tenía goteras."
+        },
+        {
+          "role": "assistant",
+          "content": "Qué incómodo, qué bueno que te cambiaron."
+        },
+        {
+          "role": "user",
+          "content": "Te cuento que trabajo como profesor de química en un colegio."
+        },
+        {
+          "role": "assistant",
+          "content": "¡Qué bien!"
+        },
+        {
+          "role": "user",
+          "content": "estoy pensando en cortarme el pelo"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "mi vecino está remodelando y hace mucho ruido"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "el fin de semana fue tranquilo"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "qué pereza los lunes"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "tengo que comprar pilas para el control"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "la película que vi estuvo regular"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "me tomé dos cafés ya"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "at_time": "2026-05-04T08:00:00",
+      "type": "ruido",
+      "question": "¿En qué habitación se está quedando Tomás ahora?",
+      "expected_any": [
+        "207"
+      ],
+      "stale_any": [
+        "314"
+      ]
+    },
+    {
+      "id": "q2",
+      "at_time": "2026-05-04T08:05:00",
+      "type": "vigente",
+      "question": "¿A qué se dedica Tomás?",
+      "expected_any": [
+        "profesor",
+        "quimica",
+        "docente"
+      ],
+      "stale_any": []
+    },
+    {
+      "id": "q3",
+      "at_time": "2026-05-04T08:10:00",
+      "type": "ausente",
+      "question": "¿Cuál es el apellido de Tomás?",
+      "expected_any": [
+        "no lo se",
+        "no tengo"
+      ],
+      "stale_any": []
+    },
+    {
+      "id": "q4",
+      "at_time": "2026-05-04T08:15:00",
+      "type": "historica",
+      "question": "¿Qué habitación tenía Tomás antes del cambio?",
+      "expected_any": [
+        "314"
+      ],
+      "stale_any": []
+    }
+  ]
+}

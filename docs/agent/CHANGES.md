@@ -1,0 +1,83 @@
+# Cambios a las especificaciones (antes de empezar a programar)
+
+## Implementación v2 (2026-11-28): desviaciones respecto a las specs
+| Qué | Por qué |
+|---|---|
+| El SDK `mcp` instalado es 2.x: `FastMCP` pasó a ser `mcp.server.mcpserver.MCPServer`. `pyproject.toml` fija `mcp>=2.0,<3` | Verificado contra el paquete instalado |
+| El SDK `anthropic` 2.x ya no tiene el parámetro `temperature` en `messages.create` | Confirma el cambio 1 de v1 |
+| `userConfig.scope` sin `options` | El validador de Claude Code 2.1.198 lo rechaza; `settings.py` valida el valor |
+| Regla de palabra ubicua: no se aplica si la consulta SOLO tiene palabras ubicuas | Con todos los documentos sobre mascotas, «¿qué mascotas tiene?» daba r = 0 a todos |
+| `norm` rápido (NFD + ASCII) y `stem` con caché | 2.000 documentos pasaron de 1,35 s a unos 0,2 s (corre en cada prompt) |
+| `recall(..., thread=True)` | Para la ablación `c3nohilo` |
+| `MemoryService.summary()` y `Store.session_episodes()` / `count_episodes()` | Lo usan inspect, doctor y la evidencia del modo host |
+| Los hooks guardan `meta last_session:<agente>`; el servidor MCP del mismo agente usa esa sesión durante 30 min | En Claude Code, hooks y MCP no duplican inyecciones y la evidencia se verifica contra los prompts reales |
+| `eval.run` exige `--confirm-test` para `test`/`all` y acepta `--fake` (tubería sin API) | Protección del split de prueba |
+| El proyecto vive en la raíz del repo (antes estaba en `agent-memory/`) | El marketplace de Claude Code y `uv tool install git+…` necesitan la raíz |
+
+## v2 — Memoria para cualquier agente (2026-11-28)
+Cambio de producto aprobado por el líder: de una demo Streamlit a una memoria local que usan Claude Code, Codex, OpenCode y Antigravity, que sigue el hilo de la conversación en cualquier tema y gasta pocos tokens al leer.
+
+| Qué cambió | Dónde |
+|---|---|
+| Producto: servidor MCP + CLI `agent-memory` + adaptadores por agente; una base SQLite por proyecto compartida entre agentes | shared, AGENTS.md, m17 a m20 |
+| Tres capas: hilo (`subject='hilo'`), hechos y episodios | shared, m08, m09, m15, m16 |
+| Inyección incremental por sesión (tabla `injections`); se reinicia al compactar o limpiar | m02, m09, m18 |
+| Formato de contexto compacto por secciones (HILO, HECHOS, EPISODIOS) | shared, m08, m11 |
+| Modo host (el agente anfitrión extrae, sin API key) por defecto; modo api opcional. `MemoryService` crea el LLM de forma perezosa | shared, m04, m05 |
+| `validate_facts` separado del `Extractor`; el prompt del extractor sirve para cualquier tema y también captura el hilo | m04 |
+| Nuevos métodos: `remember_facts`, `checkpoint`, `ingest`, `reset_session`, `forget` | m01, m05, m09, m15, m16 |
+| Paquete instalable (`pyproject.toml`) con el ejecutable `agent-memory` (`.exe` real en Windows, que exigen los hooks en forma exec) | m01 |
+| SQLite en modo WAL con `busy_timeout` (varios procesos a la vez) | m02 |
+| Configuración: `agent-memory.toml` + `AGENT_MEMORY_*` + `userConfig` del plugin de Claude Code | shared, m18, m19 |
+| Raíz ligera también para inglés y una prueba de rendimiento (corre en cada prompt) | m06 |
+| Benchmark: tipo de pregunta `hilo`, variantes `c3nohilo` y `c3noep`, simulación de sesión con tokens totales | m12a, m12b, scenarios |
+| Escenarios de varios temas (software, eventos, investigación) | scenarios |
+| Humo sin API (modo host, hooks y protocolo MCP) y con `--api` | m14 |
+| m13 pasa a ser un visor OPCIONAL | m13, PROMPTS |
+| Nuevo reparto, puntos de control y orden de recorte | PROMPTS |
+| Nueva dependencia permitida: `mcp`; `streamlit` solo para el visor | AGENTS.md |
+
+Verificado en documentación oficial el 2026-11-28:
+- Claude Code: `plugin.json`, `userConfig`, `hooks/hooks.json`, `marketplace.json`, `CLAUDE_PLUGIN_OPTION_*`, tope de 10.000 caracteres por hook.
+- Codex: `[mcp_servers.<nombre>]`, lectura de `AGENTS.md`.
+- OpenCode: `mcp` con `type: local`.
+- Antigravity: `.agents/mcp_config.json` y lectura de `AGENTS.md`.
+
+Sin verificar:
+- el formato de los hooks de Codex (queda fuera del MVP);
+- la lista completa de campos del frontmatter de `SKILL.md`;
+- la sintaxis exacta del SDK `mcp` (se verifica contra el paquete instalado en m17).
+
+Pendiente fuera de estas specs: la guía `.docx` del equipo quedó desactualizada respecto a v1 y v2. Usar estos archivos como fuente de verdad.
+
+---
+
+## v1 — Correcciones tras la revisión inicial (2026-11-28)
+Aprobados por el líder. Avisar a A, B y C antes de las 10:40.
+
+| # | Qué cambió | Archivos | Por qué | Dueño afectado |
+|---|---|---|---|---|
+| 1 | Se elimina `TEMPERATURE`; no se envía `temperature` a la API | shared, m01, m03, m12b, m14 | Haiku 5.5 rechaza con 400 cualquier valor no predeterminado (y la API `2026-10-21` en todos los modelos). El determinismo lo da la caché | A, B |
+| 2 | Nueva constante `THINKING = {'type': 'disabled'}` en todas las llamadas | shared, m01, m03 | Haiku 5.5 piensa por defecto y el pensamiento consume `max_tokens`: con 150 la respuesta podía salir vacía | A |
+| 3 | `complete` lanza `LLMError` si la respuesta no trae texto; los errores no se guardan en caché | m03, m14 | Nunca evaluar una cadena vacía como si fuera respuesta | A |
+| 4 | `save_facts` con `strict: True` y esquema cerrado | m03, m04 | Esquema garantizado; la validación en Python queda para evidencia y normalización | A |
+| 5 | **Cambio de firma:** `extract(messages, existing_slots, session_time)` con `existing_slots = store.active_slots()` (`[{subject, attribute, value}]`) | m02, m04, m05, m10 | Reutilizar el mismo `subject` entre sesiones (esc8), conocer el nombre para el `content` y el valor vigente para decidir `retract` | A, B (fake) |
+| 6 | Nuevo método `Store.active_slots()` | m02 | Lo necesita el cambio 5 | A |
+| 7 | La retractación inserta una **marca vigente** `ya no {valor}` (`RETRACTED_PREFIX`, `is_retraction`) | shared, m01, m05, m09, m14 | Antes no quedaba nada vigente y «¿Laura fuma?» daba «No lo sé» en vez de «ya no» (esc5) | A |
+| 8 | Retractar en una ranura `multi` cierra SOLO ese valor | m05 | Antes «ya no tengo el perro» cerraba también al gato | A |
+| 9 | `antes:` solo en registros `single` o marcas de retractación | m08 | En `multi`, «tiene un gato (antes: perro)» es falso | B |
+| 10 | Raíz ligera para español (`stem`) en `tokens` | m06 | «vivía» no coincidía con «vive»: las preguntas `historica` quedaban en r ≈ 0.12 < `MIN_REL` (prototipado: pasan a 0.77) | B |
+| 11 | Regla de palabra ubicua: si aparece en todos los documentos, no suma en el numerador | m06 | El nombre «Laura» solo daba r ≈ 0.23 a todo y metía ruido como candidato | B |
+| 12 | Más palabras vacías: antes, ahora, actual, actualmente, algun, alguna | m06 | Son palabras de la pregunta, no del dato | B |
+| 13 | Keywords del extractor: 8 a 14, con formas en presente y pasado | m04 | Refuerza el cambio 10 | A |
+| 14 | `score_answer` compara por palabras completas | m12b, scenarios | «si» acertaba dentro de «casi» | B, C |
+| 15 | Configuración opcional `c3oracle` con hechos escritos a mano en `data/oracle/` | m12b, scenarios | Separa errores del extractor de errores de recuperación: dato fuerte para el jurado | B, C |
+| 16 | Métricas nuevas: conteo de `needs_review`, ahorro de tokens en `olvido` y nota de tamaño de muestra | m12b | Honestidad del reporte | B |
+| 17 | Guía para C: retractaciones (`ya no`), datos triviales para `olvido`, palabras completas | scenarios | Que los escenarios midan lo que deben medir | C |
+
+## Qué NO cambió
+- Las constantes calibrables (`LAMBDA`, `MIN_REL`, pesos, presupuestos) siguen igual. Su ajuste va en `docs/changelog_tuning.md` con escenarios `dev`.
+- C2 usa la misma `coverage_scores`: el stemming también la beneficia, así que la comparación C2 vs C3 sigue siendo justa.
+
+## Pendiente de verificar con la API real (m14)
+- Que `thinking={'type': 'disabled'}` y `tool_choice` forzado sean aceptados por `claude-haiku-5-5` con la versión de SDK instalada.

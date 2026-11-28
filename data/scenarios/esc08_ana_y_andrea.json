@@ -1,0 +1,213 @@
+{
+  "id": "esc08_ana_y_andrea",
+  "split": "test",
+  "sessions": [
+    {
+      "time": "2026-04-04T10:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Soy Felipe. Mi hermana Ana es enfermera y vive en Cali."
+        },
+        {
+          "role": "assistant",
+          "content": "Qué bien."
+        },
+        {
+          "role": "user",
+          "content": "Mi compañera de trabajo Andrea es abogada."
+        },
+        {
+          "role": "assistant",
+          "content": "Anotado."
+        }
+      ]
+    },
+    {
+      "time": "2026-04-18T18:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "¿viste el partido de anoche?"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "hace un calor terrible hoy"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "estoy tomando un tinto"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "mi celular se quedó sin batería otra vez"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "ayer vi una serie de detectives"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "el tráfico estaba imposible"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "me encanta la música de los ochenta"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "creo que va a llover más tarde"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "Te cuento que Ana dejó la enfermería, ahora trabaja como profesora de yoga."
+        },
+        {
+          "role": "assistant",
+          "content": "¡Qué cambio!"
+        },
+        {
+          "role": "user",
+          "content": "qué hambre tengo ya"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "el wifi está lentísimo"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "hoy me levanté tarde"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "estoy pensando en cortarme el pelo"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "mi vecino está remodelando y hace mucho ruido"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "el fin de semana fue tranquilo"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "qué pereza los lunes"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "tengo que comprar pilas para el control"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "at_time": "2026-04-25T09:00:00",
+      "type": "vigente",
+      "question": "¿A qué se dedica Andrea?",
+      "expected_any": [
+        "abogada"
+      ],
+      "stale_any": []
+    },
+    {
+      "id": "q2",
+      "at_time": "2026-04-25T09:05:00",
+      "type": "ruido",
+      "question": "¿En qué ciudad vive la hermana de Felipe?",
+      "expected_any": [
+        "cali"
+      ],
+      "stale_any": []
+    },
+    {
+      "id": "q3",
+      "at_time": "2026-04-25T09:10:00",
+      "type": "ausente",
+      "question": "¿Cuándo es el cumpleaños de Andrea?",
+      "expected_any": [
+        "no lo se",
+        "no tengo"
+      ],
+      "stale_any": []
+    },
+    {
+      "id": "q4",
+      "at_time": "2026-04-25T09:15:00",
+      "type": "contradiccion",
+      "question": "¿En qué trabaja Ana actualmente?",
+      "expected_any": [
+        "yoga"
+      ],
+      "stale_any": [
+        "enfermera"
+      ]
+    }
+  ]
+}

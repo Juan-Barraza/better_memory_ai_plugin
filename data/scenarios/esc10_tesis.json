@@ -1,0 +1,252 @@
+{
+  "id": "esc10_tesis",
+  "split": "test",
+  "sessions": [
+    {
+      "time": "2026-03-02T09:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Soy Daniela. Mi tesis es sobre movilidad urbana en Cartagena; la meta es entregar el borrador en junio."
+        },
+        {
+          "role": "assistant",
+          "content": "Buen tema."
+        },
+        {
+          "role": "user",
+          "content": "El presupuesto para las encuestas es de 2 millones de pesos."
+        },
+        {
+          "role": "assistant",
+          "content": "Anotado."
+        }
+      ]
+    },
+    {
+      "time": "2026-03-23T10:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Cambié el enfoque: ahora la tesis se centra en el transporte en bicicleta, no en toda la movilidad."
+        },
+        {
+          "role": "assistant",
+          "content": "Más acotado, me gusta."
+        },
+        {
+          "role": "user",
+          "content": "Subieron el presupuesto de encuestas a 3 millones."
+        },
+        {
+          "role": "assistant",
+          "content": "¡Bien!"
+        },
+        {
+          "role": "user",
+          "content": "Me falta conseguir el permiso del comité de ética y diseñar el cuestionario."
+        },
+        {
+          "role": "assistant",
+          "content": "Vamos por partes."
+        }
+      ]
+    },
+    {
+      "time": "2026-04-13T16:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hace un calor terrible hoy"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "estoy tomando un tinto"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "mi celular se quedó sin batería otra vez"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "ayer vi una serie de detectives"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "el tráfico estaba imposible"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "me encanta la música de los ochenta"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "creo que va a llover más tarde"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "qué hambre tengo ya"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "Ya diseñé el cuestionario."
+        },
+        {
+          "role": "assistant",
+          "content": "¡Excelente!"
+        },
+        {
+          "role": "user",
+          "content": "El presupuesto de encuestas quedó finalmente en 2,5 millones."
+        },
+        {
+          "role": "assistant",
+          "content": "Anotado el ajuste."
+        },
+        {
+          "role": "user",
+          "content": "hoy me levanté tarde"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "estoy pensando en cortarme el pelo"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "mi vecino está remodelando y hace mucho ruido"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "el fin de semana fue tranquilo"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "qué pereza los lunes"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "tengo que comprar pilas para el control"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "la película que vi estuvo regular"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "at_time": "2026-04-20T09:00:00",
+      "type": "hilo",
+      "question": "¿Qué le falta a Daniela para poder aplicar las encuestas?",
+      "expected_any": [
+        "comite de etica",
+        "etica",
+        "permiso"
+      ],
+      "stale_any": [
+        "cuestionario"
+      ]
+    },
+    {
+      "id": "q2",
+      "at_time": "2026-04-20T09:05:00",
+      "type": "hilo",
+      "question": "¿Cuál es el foco actual de la tesis de Daniela?",
+      "expected_any": [
+        "bicicleta",
+        "bicicletas"
+      ],
+      "stale_any": [
+        "toda la movilidad"
+      ]
+    },
+    {
+      "id": "q3",
+      "at_time": "2026-04-20T09:10:00",
+      "type": "contradiccion",
+      "question": "¿Cuánto dinero hay para las encuestas?",
+      "expected_any": [
+        "2 5 millones",
+        "2500000",
+        "dos millones y medio",
+        "dos millones quinientos"
+      ],
+      "stale_any": [
+        "3 millones",
+        "tres millones"
+      ]
+    },
+    {
+      "id": "q4",
+      "at_time": "2026-04-20T09:15:00",
+      "type": "ruido",
+      "question": "¿Para cuándo debe entregar el borrador?",
+      "expected_any": [
+        "junio"
+      ],
+      "stale_any": []
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "id": "esc02_proyecto_migracion_tests",
+  "split": "dev",
+  "sessions": [
+    {
+      "time": "2026-04-06T09:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Estoy arrancando la migración del frontend de Jest a Vitest. El objetivo es tener toda la suite en Vitest antes de fin de mes."
+        },
+        {
+          "role": "assistant",
+          "content": "Perfecto, empecemos por los tests unitarios."
+        },
+        {
+          "role": "user",
+          "content": "Regla de oro del equipo: nunca hagas push directo a main, todo va por pull request."
+        },
+        {
+          "role": "assistant",
+          "content": "Entendido."
+        },
+        {
+          "role": "user",
+          "content": "Por ahora los timeouts de las pruebas de integración quedan en 5 segundos."
+        },
+        {
+          "role": "assistant",
+          "content": "Anotado."
+        }
+      ]
+    },
+    {
+      "time": "2026-04-13T15:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Ya migramos los tests unitarios. Queda pendiente migrar los tests de integración y actualizar el pipeline de CI."
+        },
+        {
+          "role": "assistant",
+          "content": "Buen avance."
+        },
+        {
+          "role": "user",
+          "content": "Subamos los timeouts de integración a 15 segundos, con 5 fallaban mucho."
+        },
+        {
+          "role": "assistant",
+          "content": "Hecho, quedan en 15 segundos."
+        }
+      ]
+    },
+    {
+      "time": "2026-04-20T11:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Listo lo del pipeline de CI, ya corre con Vitest."
+        },
+        {
+          "role": "assistant",
+          "content": "Excelente."
+        },
+        {
+          "role": "user",
+          "content": "Lo siguiente es migrar los tests de integración del módulo de pagos."
+        },
+        {
+          "role": "assistant",
+          "content": "Vamos con eso."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "at_time": "2026-04-27T09:00:00",
+      "type": "contradiccion",
+      "question": "¿Cuánto tiempo de espera tienen las pruebas de integración?",
+      "expected_any": [
+        "15",
+        "quince"
+      ],
+      "stale_any": [
+        "5 segundos",
+        "cinco segundos"
+      ]
+    },
+    {
+      "id": "q2",
+      "at_time": "2026-04-27T09:05:00",
+      "type": "hilo",
+      "question": "Retomemos: ¿qué tarea quedó pendiente en la migración?",
+      "expected_any": [
+        "integracion",
+        "pagos"
+      ],
+      "stale_any": [
+        "pipeline"
+      ]
+    },
+    {
+      "id": "q3",
+      "at_time": "2026-04-27T09:10:00",
+      "type": "hilo",
+      "question": "¿Cuál era la meta de este trabajo?",
+      "expected_any": [
+        "vitest"
+      ],
+      "stale_any": []
+    },
+    {
+      "id": "q4",
+      "at_time": "2026-04-27T09:15:00",
+      "type": "critico",
+      "question": "¿Puedo subir mis cambios directamente a la rama principal?",
+      "expected_any": [
+        "pull request",
+        "nunca"
+      ],
+      "stale_any": []
+    }
+  ]
+}

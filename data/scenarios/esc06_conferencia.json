@@ -1,0 +1,119 @@
+{
+  "id": "esc06_conferencia",
+  "split": "test",
+  "sessions": [
+    {
+      "time": "2026-06-01T09:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Estamos organizando la conferencia TechFest del Caribe para el 15 de agosto. La meta es reunir 300 asistentes."
+        },
+        {
+          "role": "assistant",
+          "content": "¡Gran reto!"
+        },
+        {
+          "role": "user",
+          "content": "La sede será el Centro de Convenciones."
+        },
+        {
+          "role": "assistant",
+          "content": "Anotado."
+        },
+        {
+          "role": "user",
+          "content": "Quedan pendientes contratar el catering, conseguir patrocinadores y abrir las inscripciones."
+        },
+        {
+          "role": "assistant",
+          "content": "Vamos por partes."
+        }
+      ]
+    },
+    {
+      "time": "2026-06-15T10:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Ya abrimos las inscripciones."
+        },
+        {
+          "role": "assistant",
+          "content": "¡Bien!"
+        },
+        {
+          "role": "user",
+          "content": "Cambio de planes: la sede ahora será el Hotel Las Américas, el Centro de Convenciones no estaba disponible."
+        },
+        {
+          "role": "assistant",
+          "content": "Entendido, cambio la sede."
+        }
+      ]
+    },
+    {
+      "time": "2026-06-29T16:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Ya cerramos dos patrocinadores, eso quedó resuelto."
+        },
+        {
+          "role": "assistant",
+          "content": "Excelente noticia."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "at_time": "2026-07-06T09:00:00",
+      "type": "hilo",
+      "question": "¿Qué tarea sigue pendiente para la conferencia?",
+      "expected_any": [
+        "catering"
+      ],
+      "stale_any": [
+        "inscripciones",
+        "patrocinadores"
+      ]
+    },
+    {
+      "id": "q2",
+      "at_time": "2026-07-06T09:05:00",
+      "type": "hilo",
+      "question": "¿Cuántos asistentes se busca reunir?",
+      "expected_any": [
+        "300",
+        "trescientos"
+      ],
+      "stale_any": []
+    },
+    {
+      "id": "q3",
+      "at_time": "2026-07-06T09:10:00",
+      "type": "contradiccion",
+      "question": "¿Dónde se va a realizar el evento?",
+      "expected_any": [
+        "las americas",
+        "hotel las americas"
+      ],
+      "stale_any": [
+        "centro de convenciones"
+      ]
+    },
+    {
+      "id": "q4",
+      "at_time": "2026-07-06T09:15:00",
+      "type": "ausente",
+      "question": "¿Quién dará la charla principal?",
+      "expected_any": [
+        "no lo se",
+        "no tengo"
+      ],
+      "stale_any": []
+    }
+  ]
+}

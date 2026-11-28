@@ -1,0 +1,89 @@
+{
+  "id": "esc04_mascotas",
+  "split": "test",
+  "sessions": [
+    {
+      "time": "2026-02-01T10:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Soy Valentina. Adopté un perro que se llama Rocco."
+        },
+        {
+          "role": "assistant",
+          "content": "¡Qué lindo!"
+        }
+      ]
+    },
+    {
+      "time": "2026-03-10T17:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Ahora también tengo una gata, se llama Mishi. Rocco y Mishi se llevan bien."
+        },
+        {
+          "role": "assistant",
+          "content": "¡Qué bueno que convivan!"
+        }
+      ]
+    },
+    {
+      "time": "2026-03-25T19:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Rocco hoy rompió un cojín, jaja."
+        },
+        {
+          "role": "assistant",
+          "content": "Clásico de perro."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "at_time": "2026-04-01T10:00:00",
+      "type": "vigente",
+      "question": "¿Cómo se llama el perro de Valentina?",
+      "expected_any": [
+        "rocco"
+      ],
+      "stale_any": []
+    },
+    {
+      "id": "q2",
+      "at_time": "2026-04-01T10:05:00",
+      "type": "vigente",
+      "question": "¿Y cómo se llama su gata?",
+      "expected_any": [
+        "mishi"
+      ],
+      "stale_any": []
+    },
+    {
+      "id": "q3",
+      "at_time": "2026-04-01T10:10:00",
+      "type": "ausente",
+      "question": "¿Cuántos años tiene Valentina?",
+      "expected_any": [
+        "no lo se",
+        "no tengo"
+      ],
+      "stale_any": []
+    },
+    {
+      "id": "q4",
+      "at_time": "2026-04-01T10:15:00",
+      "type": "historica",
+      "question": "¿Cuál fue la primera mascota que adoptó Valentina?",
+      "expected_any": [
+        "rocco",
+        "perro"
+      ],
+      "stale_any": []
+    }
+  ]
+}

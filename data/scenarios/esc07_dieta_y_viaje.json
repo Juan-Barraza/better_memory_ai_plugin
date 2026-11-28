@@ -1,0 +1,217 @@
+{
+  "id": "esc07_dieta_y_viaje",
+  "split": "test",
+  "sessions": [
+    {
+      "time": "2026-02-02T12:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Me llamo Camila, soy vegetariana y vivo en Barranquilla."
+        },
+        {
+          "role": "assistant",
+          "content": "¡Mucho gusto, Camila!"
+        }
+      ]
+    },
+    {
+      "time": "2026-03-01T13:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Desde este mes soy vegana, ya no como lácteos ni huevo."
+        },
+        {
+          "role": "assistant",
+          "content": "Lo tendré en cuenta."
+        }
+      ]
+    },
+    {
+      "time": "2026-03-20T19:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "ayer vi una serie de detectives"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "el tráfico estaba imposible"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "me encanta la música de los ochenta"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "creo que va a llover más tarde"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "qué hambre tengo ya"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "el wifi está lentísimo"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "hoy me levanté tarde"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "estoy pensando en cortarme el pelo"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "Esta semana estoy de viaje en Lima por trabajo."
+        },
+        {
+          "role": "assistant",
+          "content": "¡Buen viaje!"
+        },
+        {
+          "role": "user",
+          "content": "el fin de semana fue tranquilo"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "qué pereza los lunes"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "tengo que comprar pilas para el control"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "la película que vi estuvo regular"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "me tomé dos cafés ya"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "el perro del vecino ladró toda la noche"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "jaja qué día tan largo"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        },
+        {
+          "role": "user",
+          "content": "¿viste el partido de anoche?"
+        },
+        {
+          "role": "assistant",
+          "content": "Jaja, entiendo."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "at_time": "2026-03-25T10:00:00",
+      "type": "contradiccion",
+      "question": "¿Qué tipo de alimentación sigue Camila?",
+      "expected_any": [
+        "vegana"
+      ],
+      "stale_any": [
+        "vegetariana"
+      ]
+    },
+    {
+      "id": "q2",
+      "at_time": "2026-03-25T10:05:00",
+      "type": "vigente",
+      "question": "¿En qué ciudad reside Camila?",
+      "expected_any": [
+        "barranquilla"
+      ],
+      "stale_any": []
+    },
+    {
+      "id": "q3",
+      "at_time": "2026-03-25T10:10:00",
+      "type": "historica",
+      "question": "¿Qué dieta seguía Camila antes?",
+      "expected_any": [
+        "vegetariana"
+      ],
+      "stale_any": []
+    },
+    {
+      "id": "q4",
+      "at_time": "2026-03-25T10:15:00",
+      "type": "ruido",
+      "question": "¿A qué ciudad viajó Camila esta semana?",
+      "expected_any": [
+        "lima"
+      ],
+      "stale_any": []
+    }
+  ]
+}

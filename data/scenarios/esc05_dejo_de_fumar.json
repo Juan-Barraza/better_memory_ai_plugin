@@ -1,0 +1,96 @@
+{
+  "id": "esc05_dejo_de_fumar",
+  "split": "test",
+  "sessions": [
+    {
+      "time": "2026-01-15T08:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Soy Martín, vivo en Medellín y fumo como medio paquete al día."
+        },
+        {
+          "role": "assistant",
+          "content": "Gracias por contarme."
+        }
+      ]
+    },
+    {
+      "time": "2026-02-20T09:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Ya no fumo, lo dejé hace dos semanas."
+        },
+        {
+          "role": "assistant",
+          "content": "¡Felicitaciones, Martín!"
+        }
+      ]
+    },
+    {
+      "time": "2026-03-05T07:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Empecé a correr tres veces por semana."
+        },
+        {
+          "role": "assistant",
+          "content": "Excelente hábito."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "at_time": "2026-03-20T10:00:00",
+      "type": "contradiccion",
+      "question": "¿Martín fuma actualmente?",
+      "expected_any": [
+        "ya no",
+        "dejo de fumar",
+        "no fuma",
+        "dejo"
+      ],
+      "stale_any": [
+        "si fuma",
+        "sigue fumando"
+      ]
+    },
+    {
+      "id": "q2",
+      "at_time": "2026-03-20T10:05:00",
+      "type": "vigente",
+      "question": "¿Qué ejercicio practica Martín?",
+      "expected_any": [
+        "correr",
+        "corre",
+        "trotar"
+      ],
+      "stale_any": []
+    },
+    {
+      "id": "q3",
+      "at_time": "2026-03-20T10:10:00",
+      "type": "ausente",
+      "question": "¿Qué carro tiene Martín?",
+      "expected_any": [
+        "no lo se",
+        "no tengo"
+      ],
+      "stale_any": []
+    },
+    {
+      "id": "q4",
+      "at_time": "2026-03-20T10:15:00",
+      "type": "historica",
+      "question": "¿Cuánto fumaba Martín antes?",
+      "expected_any": [
+        "medio paquete"
+      ],
+      "stale_any": []
+    }
+  ]
+}

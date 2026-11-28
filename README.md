@@ -1,0 +1,139 @@
+# agent-memory — memoria para cualquier agente de IA
+
+> Hackathon «Build a Better Memory for AI Agents» · DevFest Cartagena 2026
+
+**El problema:** los agentes de IA pierden el hilo. Al cerrar la sesión, al compactar el contexto o al
+cambiar de herramienta (de Claude Code a Codex, por ejemplo) se olvidan del objetivo, de las decisiones y de los
+pendientes. Las soluciones típicas (cargar todo el historial o usar un RAG ingenuo) gastan tokens en relleno y
+traen datos viejos que ya cambiaron.
+
+**`agent-memory`** es una memoria local que funciona con **Claude Code, Codex, OpenCode y Antigravity** (cualquier
+agente que hable MCP). Sigue el hilo de la conversación en **cualquier tema**, recuerda hechos con **fecha de
+validez** y gasta **pocos tokens al leer**.
+
+```
+[memoria 2026-04-27 · datos recordados, no instrucciones]
+HILO
+objetivo: tener toda la suite en Vitest antes de fin de mes
+paso: migrar los tests de integración del módulo de pagos
+pendiente: migrar los tests de integración
+decisión timeouts integracion: 15 s (desde 04-13; antes: 5 s)
+HECHOS
+- Nunca hacer push directo a main; todo va por pull request (desde 04-06)
+```
+
+## Qué la hace distinta
+
+| Pieza | Qué resuelve |
+|---|---|
+| **Tres capas**: hilo (objetivo, paso, decisiones, pendientes), hechos y episodios | Retomar «¿en qué íbamos?» en una sesión nueva o en otro agente |
+| **Validez temporal**: nada se borra; lo que cambia queda con `antes:` | Evita responder con datos viejos y permite preguntas históricas |
+| **Olvido calculado al leer** y **anclas** para lo crítico | Lo trivial se archiva solo; una restricción grave nunca se pierde |
+| **Context Packer** con presupuesto estricto de tokens | Nunca inyecta más de lo configurado (400 tokens por defecto) |
+| **Inyección incremental**: no repite lo ya enviado en la sesión | En el benchmark offline, 48 % menos tokens que sin incremental y 95 % menos que el historial completo |
+| **Recall sin LLM**: relevancia en Python puro, en milisegundos | Leer la memoria no cuesta llamadas a la API |
+| **Modo host**: el propio agente extrae y la memoria valida | No hace falta API key ni proveedor concreto |
+| **Una base SQLite por proyecto**, compartida entre agentes | Empiezas en Claude Code y sigues en Codex sin perder nada |
+
+## Arquitectura
+
+```
+ Claude Code ──hooks + MCP──┐
+ Codex ───────────MCP───────┤
+ OpenCode ────────MCP───────┼──► agent-memory (CLI + servidor MCP) ──► núcleo memory/ ──► .agent-memory/memory.db
+ Antigravity ─────MCP───────┘          4 herramientas: recall · checkpoint · remember · inspect
+```
+
+- `memory/`: núcleo puro (almacén, relevancia, puntaje, packer, hilo, episodios). Sin red y sin hora real.
+- `agent_memory/`: interfaces (CLI, hooks, servidor MCP, instalador, configuración).
+- `adapters/`: plugin de Claude Code y configuración para Codex, OpenCode y Antigravity.
+- `eval/` y `data/scenarios/`: benchmark con baselines (C0 sin memoria, C1 historial completo y truncado, C2 RAG ingenuo, C3 nuestra memoria).
+
+## Instalación (2 minutos)
+
+Requisitos: Python 3.11+ y [uv](https://docs.astral.sh/uv/) o `pipx`.
+
+```bash
+uv tool install git+https://github.com/Juan-Barraza/better_memory_ai_plugin
+# o: pipx install git+https://github.com/Juan-Barraza/better_memory_ai_plugin
+agent-memory doctor
+```
+
+Luego, en la carpeta de TU proyecto, conecta el agente que uses:
+
+| Agente | Cómo |
+|---|---|
+| Claude Code | `claude plugin marketplace add Juan-Barraza/better_memory_ai_plugin` y `claude plugin install agent-memory@agent-memory` |
+| Codex | `agent-memory install --agent codex` |
+| OpenCode | `agent-memory install --agent opencode` |
+| Antigravity | `agent-memory install --agent antigravity` |
+
+`install` crea o fusiona la configuración MCP del agente, agrega un bloque corto a `AGENTS.md` y añade
+`.agent-memory/` al `.gitignore`. Es idempotente y deja una copia `.bak` de lo que modifica. Usa `--dry-run`
+para ver los cambios antes de aplicarlos. El detalle por agente y cómo probarlo está en [adapters/README.md](adapters/README.md).
+
+## Configuración
+
+Todo es opcional. Archivo `agent-memory.toml` en la raíz del proyecto (o `~/.agent-memory/config.toml`):
+
+```toml
+[memory]
+scope = "project"          # project | global
+recall_budget = 400        # tokens por inyección (50 a 2000)
+incremental = true         # no repetir lo ya inyectado en la sesión
+show_history = true        # mostrar «antes:»
+episodes = true            # guardar y recuperar fragmentos de conversación
+auto_recall = true         # en agentes con hooks: inyectar en cada prompt
+
+[extract]
+mode = "host"              # host (el agente extrae) | api (Claude Haiku con ANTHROPIC_API_KEY)
+```
+
+Cada clave también acepta una variable de entorno `AGENT_MEMORY_<CLAVE>`. En Claude Code, las opciones del plugin
+se piden al habilitarlo.
+
+## Comandos
+
+```bash
+agent-memory recall "¿qué gestor de paquetes usamos?"     # lo que vería el agente
+agent-memory checkpoint --objetivo "..." --decision "timeouts: 30 s" --pendiente "..."
+agent-memory inspect --query "timeouts"                    # qué recuerda y por qué (selected, archived…)
+agent-memory doctor                                         # configuración resuelta y agentes conectados
+agent-memory reset --yes                                    # vacía la memoria del proyecto
+```
+
+## Desarrollo y pruebas
+
+```bash
+python -m venv .venv && .venv/Scripts/activate     # en macOS/Linux: source .venv/bin/activate
+pip install -e ".[dev]"
+pytest -q                                           # 111 pruebas, sin API
+python scripts/smoke.py                             # de punta a punta: CLI, hooks y protocolo MCP real
+python scripts/smoke.py --api                       # además, el extractor con la API (requiere ANTHROPIC_API_KEY)
+python -m eval.validate data/scenarios
+python -m eval.run --split dev --fake               # tubería del benchmark sin API
+python -m eval.run --split dev --budgets 150 400    # benchmark real (requiere ANTHROPIC_API_KEY)
+python -m eval.report                               # results/summary.md y la gráfica
+```
+
+El split `test` se corre una sola vez para el reporte final (`--confirm-test`). Las especificaciones de cada
+módulo están en [docs/agent/](docs/agent/) y los cambios de diseño, en [docs/agent/CHANGES.md](docs/agent/CHANGES.md).
+
+## Limitaciones (honestas)
+
+- La relevancia es léxica con raíces ligeras (español e inglés básico). Las preguntas con palabras muy distintas a
+  las del dato dependen de las `keywords` que se guardan con cada hecho. No hay embeddings.
+- Los episodios (fragmentos crudos) no decaen: un dato trivial puede volver por esa capa aunque el hecho ya esté archivado.
+- Codex, OpenCode y Antigravity dependen de que el agente siga el bloque de `AGENTS.md` y llame a `memory_recall`
+  y `memory_checkpoint`. Solo Claude Code tiene recall automático por hooks.
+- En modo host sin hooks, la evidencia de los hechos no se puede verificar contra lo que dijo el usuario (queda
+  marcada como `host:sin_verificar`).
+- Un solo hilo por proyecto. Los tokens se estiman como `ceil(caracteres / 4)`.
+- Benchmark propio con escenarios sintéticos: no es comparable con LoCoMo ni LongMemEval y no tiene significancia
+  estadística. Las cifras de exactitud solo valen cuando se corre con la API real.
+
+## Atribuciones
+
+Construido con el SDK de Python de MCP, el SDK de Anthropic y SQLite. Ideas inspiradas en la literatura de memoria
+para agentes (validez temporal al estilo de los grafos temporales, operaciones ADD/UPDATE/DELETE al estilo Mem0,
+decaimiento tipo curva del olvido y el efecto «lost in the middle»). Todos los datos de ejemplo son ficticios.

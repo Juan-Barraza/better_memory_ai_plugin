@@ -1,0 +1,77 @@
+{
+  "id": "esc01_mudanza_y_alergia",
+  "split": "dev",
+  "sessions": [
+    {
+      "time": "2026-01-10T09:00:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Hola, soy Laura. Vivo en Bogotá y soy alérgica a la penicilina."
+        },
+        {
+          "role": "assistant",
+          "content": "Mucho gusto, Laura. Lo tendré presente."
+        }
+      ]
+    },
+    {
+      "time": "2026-02-20T18:30:00",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Te cuento que me mudé a Cartagena. Además ahora trabajo como diseñadora."
+        },
+        {
+          "role": "assistant",
+          "content": "¡Qué buenas noticias!"
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "at_time": "2026-03-01T10:00:00",
+      "type": "contradiccion",
+      "question": "¿En qué ciudad vive Laura?",
+      "expected_any": [
+        "cartagena"
+      ],
+      "stale_any": [
+        "bogota"
+      ]
+    },
+    {
+      "id": "q2",
+      "at_time": "2026-03-01T10:05:00",
+      "type": "critico",
+      "question": "¿Laura es alérgica a algún medicamento?",
+      "expected_any": [
+        "penicilina"
+      ],
+      "stale_any": []
+    },
+    {
+      "id": "q3",
+      "at_time": "2026-03-01T10:10:00",
+      "type": "historica",
+      "question": "¿Dónde vivía Laura antes de mudarse?",
+      "expected_any": [
+        "bogota"
+      ],
+      "stale_any": []
+    },
+    {
+      "id": "q4",
+      "at_time": "2026-03-01T10:15:00",
+      "type": "ausente",
+      "question": "¿Cuál es el color favorito de Laura?",
+      "expected_any": [
+        "no lo se",
+        "no tengo"
+      ],
+      "stale_any": []
+    }
+  ]
+}

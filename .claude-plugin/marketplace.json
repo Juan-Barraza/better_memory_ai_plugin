@@ -1,0 +1,12 @@
+{
+  "name": "agent-memory",
+  "description": "Memoria con hilo, validez temporal y presupuesto de tokens para agentes",
+  "owner": { "name": "Equipo better_memory_ai_plugin (DevFest Cartagena 2026)" },
+  "plugins": [
+    {
+      "name": "agent-memory",
+      "source": "./adapters/claude-code",
+      "description": "Recuerda el hilo y los hechos del proyecto entre sesiones y agentes"
+    }
+  ]
+}
