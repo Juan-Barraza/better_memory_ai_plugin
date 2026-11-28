@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agent-memory · memoria para cualquier agente de IA</title>
+<meta name="description" content="agent-memory: memoria local con hilo, validez temporal y presupuesto de tokens para Claude Code, Codex, OpenCode y Antigravity vía MCP.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2314b8a6'/><path d='M9 22V10l7 7 7-7v12' stroke='%230b1220' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+:root{
+  --bg:#0b1220; --bg2:#0f1a2e; --card:#131f36; --line:#22314f; --text:#e6edf7; --muted:#9aabc6;
+  --accent:#2dd4bf; --accent2:#818cf8; --warn:#fbbf24; --bad:#f87171; --ok:#4ade80;
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+code,pre,kbd{font-family:var(--mono)}
+code{background:#1a2742;padding:.1em .4em;border-radius:6px;font-size:.9em}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+/* nav */
+nav.top{position:sticky;top:0;z-index:20;background:rgba(11,18,32,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;align-items:center;gap:20px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--text);text-decoration:none}
+.brand i{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:inline-block}
+nav.top ul{display:flex;gap:4px;list-style:none;margin:0 0 0 auto;padding:0;overflow-x:auto}
+nav.top ul a{display:block;padding:6px 10px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:14px;white-space:nowrap}
+nav.top ul a:hover,nav.top ul a.on{color:var(--text);background:#18243d}
+/* hero */
+header.hero{padding:84px 0 56px;background:radial-gradient(900px 420px at 80% -10%,rgba(129,140,248,.22),transparent),radial-gradient(700px 380px at 0% 10%,rgba(45,212,191,.16),transparent)}
+.hero .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center}
+.pill{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:#0f1a2e}
+.pill b{color:var(--accent);font-weight:600}
+h1{font-size:clamp(34px,5vw,54px);line-height:1.08;margin:18px 0 16px;letter-spacing:-.02em}
+h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:18px;color:var(--muted);max-width:560px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid var(--line);color:var(--text);background:#16223b;cursor:pointer;font-size:15px}
+.btn.primary{background:var(--accent);color:#06201c;border-color:transparent}
+.btn:hover{filter:brightness(1.1)}
+.agents{display:flex;gap:8px;flex-wrap:wrap;margin-top:26px}
+.agents span{font-size:13px;padding:4px 10px;border-radius:8px;background:#121d33;border:1px solid var(--line);color:var(--muted)}
+/* terminal */
+.term{background:#070d18;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:0 30px 60px -30px rgba(0,0,0,.7)}
+.term .bar{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line);background:#0c1424}
+.term .bar i{width:11px;height:11px;border-radius:50%;background:#334155}
+.term .bar i:nth-child(1){background:#f87171}.term .bar i:nth-child(2){background:#fbbf24}.term .bar i:nth-child(3){background:#4ade80}
+.term .bar em{margin-left:auto;font-style:normal;font-size:12px;color:var(--muted);font-family:var(--mono)}
+.term pre{margin:0;padding:16px 18px;font-size:13.5px;line-height:1.65;white-space:pre-wrap;color:#cfe3ff;min-height:250px}
+.c-k{color:var(--accent)} .c-m{color:var(--muted)} .c-y{color:var(--warn)} .c-v{color:var(--accent2)}
+.cursor{display:inline-block;width:8px;height:1em;background:var(--accent);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+/* sections */
+section{padding:76px 0;border-top:1px solid var(--line)}
+section:nth-of-type(even){background:var(--bg2)}
+.kicker{color:var(--accent);font-weight:600;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+h2{font-size:clamp(26px,3.4vw,36px);margin:8px 0 12px;letter-spacing:-.01em;line-height:1.15}
+h3{margin:0 0 8px;font-size:18px}
+.sub{color:var(--muted);max-width:720px;margin:0 0 34px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;margin-bottom:12px;background:#1a2a48;color:var(--accent);font-weight:700;font-family:var(--mono)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.problem li,.gain li{margin:8px 0;color:var(--muted)}
+.problem li b,.gain li b{color:var(--text)}
+.problem{border-left:3px solid var(--bad)} .gain{border-left:3px solid var(--ok)}
+ul.clean{padding-left:18px;margin:0}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:30px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.stat b{display:block;font-size:30px;color:var(--accent);line-height:1.1}
+.stat span{color:var(--muted);font-size:14px}
+.note{font-size:13px;color:var(--muted);margin-top:12px}
+/* layers */
+.layers{display:grid;grid-template-columns:280px 1fr;gap:20px}
+.layer-tabs{display:flex;flex-direction:column;gap:8px}
+.layer-tabs button{all:unset;cursor:pointer;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.layer-tabs button small{display:block;color:var(--muted);font-size:13px}
+.layer-tabs button.on{border-color:var(--accent);background:#12283a}
+.layer-view{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+.layer-view pre{background:#070d18;border:1px solid var(--line);border-radius:10px;padding:14px;font-size:13px;overflow:auto;margin:14px 0 0}
+/* timeline */
+.tl{position:relative;margin-top:10px;padding:26px 4px 4px}
+.tl input[type=range]{width:100%}
+.tl-scale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-family:var(--mono);margin-top:4px}
+.tl-out{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fact{padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:#0e182b;font-family:var(--mono);font-size:13px;transition:.25s}
+.fact.old{opacity:.5;text-decoration:line-through}
+.fact.cur{border-color:var(--accent)}
+/* arch */
+.arch{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;overflow:auto}
+.arch svg{display:block;width:100%;min-width:760px;height:auto}
+.arch .node{cursor:pointer}
+.arch .node rect{transition:.2s}
+.arch .node:hover rect,.arch .node.on rect{stroke:var(--accent);stroke-width:2}
+.arch-info{margin-top:14px;min-height:56px;color:var(--muted)}
+.arch-info b{color:var(--text)}
+/* playground */
+.play{display:grid;grid-template-columns:340px 1fr;gap:20px}
+.ctrl{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;display:flex;flex-direction:column;gap:18px}
+.ctrl label{font-size:14px;color:var(--muted);display:block;margin-bottom:6px}
+.ctrl select,.ctrl input[type=text]{width:100%;padding:10px;border-radius:9px;background:#0b1424;color:var(--text);border:1px solid var(--line);font:inherit;font-size:14px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
+.switch input{width:42px;height:22px;accent-color:var(--accent)}
+.meter{height:10px;border-radius:999px;background:#0b1424;border:1px solid var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .35s}
+.meterlbl{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:6px;font-family:var(--mono)}
+.out{background:#070d18;border:1px solid var(--line);border-radius:var(--r);padding:0;overflow:hidden;display:flex;flex-direction:column}
+.out .head{padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
+.out .head b{color:var(--text)}
+.out pre{margin:0;padding:16px;font-size:13.5px;line-height:1.6;white-space:pre-wrap;min-height:230px;color:#d6e6ff}
+.why{padding:12px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);max-height:190px;overflow:auto}
+.why table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px}
+.why td,.why th{padding:4px 6px;border-bottom:1px solid #1a2742;text-align:left}
+.tag{padding:1px 7px;border-radius:6px;font-size:11px}
+.tag.sel{background:rgba(74,222,128,.15);color:var(--ok)}
+.tag.skip{background:rgba(251,191,36,.14);color:var(--warn)}
+.tag.arch{background:rgba(248,113,113,.14);color:var(--bad)}
+.tag.sent{background:rgba(129,140,248,.16);color:var(--accent2)}
+/* install */
+.steps{counter-reset:s;display:flex;flex-direction:column;gap:18px}
+.step{display:grid;grid-template-columns:44px 1fr;gap:16px;align-items:start}
+.step::before{counter-increment:s;content:counter(s);width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:700;background:#16233f;border:1px solid var(--line);color:var(--accent)}
+.code{position:relative;background:#070d18;border:1px solid var(--line);border-radius:10px;margin:10px 0 0}
+.code pre{margin:0;padding:14px 16px;padding-right:84px;font-size:13.5px;overflow:auto;color:#d6e6ff;line-height:1.6}
+.copy{position:absolute;top:8px;right:8px;font:600 12px var(--sans);padding:6px 10px;border-radius:7px;border:1px solid var(--line);background:#16223b;color:var(--muted);cursor:pointer}
+.copy.ok{color:var(--ok);border-color:var(--ok)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-top:6px}
+.tabs button{all:unset;cursor:pointer;padding:10px 14px;font-size:14px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--text);border-color:var(--accent)}
+.tabpane{display:none;padding-top:6px}.tabpane.on{display:block}
+.tabpane p{color:var(--muted);margin:12px 0 0}
+/* commands */
+.cmdgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.cmd{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.cmd h3{font-family:var(--mono);font-size:15px;color:var(--accent)}
+.cmd p{color:var(--muted);margin:0;font-size:14.5px}
+.cmd details{margin-top:10px}
+.cmd summary{cursor:pointer;font-size:13px;color:var(--accent2)}
+.cmd details pre{background:#070d18;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12.5px;margin:8px 0 0;white-space:pre-wrap;color:#cfe0ff}
+.search{width:100%;max-width:420px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:#0b1424;color:var(--text);font:inherit;margin-bottom:20px}
+table.cfg{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+table.cfg th,table.cfg td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.cfg th{color:var(--muted);font-weight:600;background:#101b31}
+table.cfg td:first-child{font-family:var(--mono);color:var(--accent)}
+/* team */
+.team{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.member{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px;text-align:center;transition:transform .2s}
+.member:hover{transform:translateY(-4px);border-color:var(--accent)}
+.avatar{width:84px;height:84px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;font-size:28px;font-weight:700;color:#071a18;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.member h3{margin:0}
+.member p{color:var(--muted);margin:4px 0 0;font-size:14px}
+/* faq */
+details.faq{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:10px}
+details.faq summary{cursor:pointer;font-weight:600}
+details.faq p{color:var(--muted);margin:10px 0 0}
+footer{padding:36px 0;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .6s,transform .6s}
+.reveal.in{opacity:1;transform:none}
+@media (max-width:900px){
+  .hero .grid,.two,.layers,.play,.tl-out{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr 1fr}
+  .team{grid-template-columns:1fr}
+  nav.top ul{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="wrap">
+    <a class="brand" href="#inicio"><i></i>agent-memory</a>
+    <ul>
+      <li><a href="#problema">Problema</a></li>
+      <li><a href="#como">Cómo funciona</a></li>
+      <li><a href="#demo">Demo</a></li>
+      <li><a href="#instalacion">Instalación</a></li>
+      <li><a href="#mcp">MCP</a></li>
+      <li><a href="#comandos">Comandos</a></li>
+      <li><a href="#equipo">Equipo</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero" id="inicio">
+  <div class="wrap grid">
+    <div>
+      <span class="pill"><b>v0.1.0</b> · Hackathon «Build a Better Memory for AI Agents» · DevFest Cartagena 2026</span>
+      <h1>Tu agente de IA <span>ya no pierde el hilo</span>.</h1>
+      <p class="lead">agent-memory es una memoria local para cualquier agente que hable <b>MCP</b>. Recuerda el objetivo, las decisiones y los pendientes entre sesiones y entre agentes, con hechos que tienen <b>fecha de validez</b> y un <b>presupuesto estricto de tokens</b>.</p>
+      <div class="cta">
+        <a class="btn primary" href="#instalacion">Instalar en 2 minutos →</a>
+        <a class="btn" href="https://github.com/Juan-Barraza/better_memory_ai_plugin" target="_blank" rel="noopener">Ver en GitHub</a>
+      </div>
+      <div class="agents"><span>Claude Code</span><span>Codex</span><span>OpenCode</span><span>Antigravity</span><span>Cualquier cliente MCP</span></div>
+    </div>
+    <div class="term" aria-label="Ejemplo de memoria inyectada">
+      <div class="bar"><i></i><i></i><i></i><em>sesión nueva · «¿en qué íbamos?»</em></div>
+      <pre id="typed"></pre>
+    </div>
+  </div>
+</header>
+
+<section id="problema">
+  <div class="wrap">
+    <div class="kicker">Qué solucionamos</div>
+    <h2>Los agentes olvidan. Y cuando recuerdan, gastan de más.</h2>
+    <p class="sub">Al cerrar la sesión, al compactar el contexto o al cambiar de herramienta, el agente vuelve a cero. Las salidas típicas tienen su propio costo.</p>
+    <div class="two reveal">
+      <div class="card problem">
+        <h3>Sin agent-memory</h3>
+        <ul class="clean">
+          <li><b>Sesión nueva = amnesia.</b> Hay que volver a explicar objetivo, decisiones y pendientes.</li>
+          <li><b>Compactar borra contexto.</b> Lo importante se pierde en el resumen.</li>
+          <li><b>Cambiar de agente</b> (de Claude Code a Codex) empieza de cero.</li>
+          <li><b>Cargar todo el historial</b> llena el contexto de relleno y cuesta tokens.</li>
+          <li><b>Un RAG ingenuo</b> trae datos viejos que ya cambiaron.</li>
+        </ul>
+      </div>
+      <div class="card gain">
+        <h3>Con agent-memory</h3>
+        <ul class="clean">
+          <li><b>Retomas al instante:</b> el hilo (objetivo, paso, decisiones, pendientes) se inyecta solo.</li>
+          <li><b>Reinyección tras compactar</b> o limpiar el contexto en Claude Code.</li>
+          <li><b>Una base por proyecto, compartida</b> entre todos los agentes.</li>
+          <li><b>Presupuesto fijo:</b> nunca más de lo configurado (400 tokens por defecto).</li>
+          <li><b>Validez temporal:</b> lo que cambia queda con <code>antes:</code>, no se mezcla con lo actual.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="stats reveal">
+      <div class="stat"><b>95&nbsp;%</b><span>menos tokens que el historial completo</span></div>
+      <div class="stat"><b>48&nbsp;%</b><span>menos tokens que sin inyección incremental</span></div>
+      <div class="stat"><b>0</b><span>llamadas a la API para leer la memoria</span></div>
+      <div class="stat"><b>4</b><span>herramientas MCP: recall, checkpoint, remember, inspect</span></div>
+    </div>
+    <p class="note">Cifras del benchmark offline del proyecto con escenarios sintéticos (README). No son comparables con LoCoMo ni LongMemEval.</p>
+  </div>
+</section>
+
+<section id="como">
+  <div class="wrap">
+    <div class="kicker">Funcionalidad</div>
+    <h2>Memoria en tres capas</h2>
+    <p class="sub">Cada capa responde a una pregunta distinta. Toca una para ver cómo se guarda y qué recibe el agente.</p>
+    <div class="layers reveal">
+      <div class="layer-tabs" id="layerTabs">
+        <button class="on" data-l="0"><b>1 · Hilo</b><small>¿en qué íbamos?</small></button>
+        <button data-l="1"><b>2 · Hechos</b><small>¿qué es verdad hoy?</small></button>
+        <button data-l="2"><b>3 · Episodios</b><small>¿qué se dijo exactamente?</small></button>
+      </div>
+      <div class="layer-view" id="layerView"></div>
+    </div>
+
+    <div style="height:46px"></div>
+    <div class="cards reveal">
+      <div class="card"><div class="ico">⏳</div><h3>Olvido calculado al leer</h3><p>Cada dato decae según su tipo (semántico, procedimental, episódico). Lo trivial se archiva solo; no se borra nada.</p></div>
+      <div class="card"><div class="ico">⚓</div><h3>Anclas</h3><p>Los hechos con importancia ≥ 9 quedan anclados: una restricción grave nunca se pierde por el olvido.</p></div>
+      <div class="card"><div class="ico">▤</div><h3>Context Packer</h3><p>Ordena por relevancia, recencia e importancia y empaca hasta el presupuesto de tokens. Nunca lo excede.</p></div>
+      <div class="card"><div class="ico">Δ</div><h3>Inyección incremental</h3><p>En la misma sesión no repite lo ya enviado: solo llega lo nuevo.</p></div>
+      <div class="card"><div class="ico">ƒ</div><h3>Recall sin LLM</h3><p>Relevancia léxica en Python puro, en milisegundos. Leer la memoria no cuesta llamadas a la API.</p></div>
+      <div class="card"><div class="ico">◎</div><h3>Modo host</h3><p>El propio agente extrae los hechos y la memoria los valida. No hace falta API key ni proveedor.</p></div>
+    </div>
+
+    <div style="height:56px"></div>
+    <h2 style="font-size:26px">Validez temporal: nada se borra</h2>
+    <p class="sub">Mueve la fecha y mira qué valor estaba vigente. La memoria responde con el dato actual y conserva el anterior como <code>antes:</code>.</p>
+    <div class="card reveal">
+      <div class="tl">
+        <input type="range" id="tlRange" min="0" max="27" value="27" aria-label="Fecha">
+        <div class="tl-scale"><span>04-01</span><span>04-06</span><span>04-13</span><span>04-20</span><span>04-27</span></div>
+        <div class="tl-out" id="tlOut"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="arquitectura">
+  <div class="wrap">
+    <div class="kicker">Arquitectura</div>
+    <h2>Un servidor MCP, todos tus agentes</h2>
+    <p class="sub">Haz clic en cada bloque para ver qué hace.</p>
+    <div class="arch reveal">
+      <svg viewBox="0 0 980 330" role="img" aria-label="Diagrama de arquitectura">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4b5f86"/></marker></defs>
+        <g font-family="system-ui,Segoe UI,sans-serif" font-size="14" fill="#e6edf7">
+          <g class="node" data-k="cc"><rect x="20" y="20" width="170" height="54" rx="10" fill="#16233f" stroke="#2c3f66"/><text x="105" y="44" text-anchor="middle" font-weight="600">Claude Code</text><text x="105" y="62" text-anchor="middle" font-size="12" fill="#9aabc6">hooks + MCP</text></g>
+          <g class="node" data-k="cx"><rect x="20" y="94" width="170" height="54" rx="10" fill="#16233f" stroke="#2c3f66"/><text x="105" y="118" text-anchor="middle" font-weight="600">Codex</text><text x="105" y="136" text-anchor="middle" font-size="12" fill="#9aabc6">MCP + AGENTS.md</text></g>
+          <g class="node" data-k="oc"><rect x="20" y="168" width="170" height="54" rx="10" fill="#16233f" stroke="#2c3f66"/><text x="105" y="192" text-anchor="middle" font-weight="600">OpenCode</text><text x="105" y="210" text-anchor="middle" font-size="12" fill="#9aabc6">MCP + AGENTS.md</text></g>
+          <g class="node" data-k="ag"><rect x="20" y="242" width="170" height="54" rx="10" fill="#16233f" stroke="#2c3f66"/><text x="105" y="266" text-anchor="middle" font-weight="600">Antigravity</text><text x="105" y="284" text-anchor="middle" font-size="12" fill="#9aabc6">MCP + AGENTS.md</text></g>
+          <g stroke="#4b5f86" stroke-width="1.6" fill="none" marker-end="url(#ah)">
+            <path d="M190 47 C250 47 250 160 300 160"/><path d="M190 121 C250 121 250 160 300 160"/>
+            <path d="M190 195 C250 195 250 160 300 160"/><path d="M190 269 C250 269 250 160 300 160"/>
+            <path d="M520 160 L590 160"/><path d="M790 160 L850 160"/>
+          </g>
+          <g class="node" data-k="srv"><rect x="300" y="100" width="220" height="120" rx="12" fill="#0f2a33" stroke="#2dd4bf"/><text x="410" y="132" text-anchor="middle" font-weight="700">agent-memory</text><text x="410" y="152" text-anchor="middle" font-size="12" fill="#9aabc6">CLI + servidor MCP (stdio)</text><text x="410" y="178" text-anchor="middle" font-size="12" fill="#2dd4bf" font-family="Consolas,monospace">recall · checkpoint</text><text x="410" y="196" text-anchor="middle" font-size="12" fill="#2dd4bf" font-family="Consolas,monospace">remember · inspect</text></g>
+          <g class="node" data-k="core"><rect x="590" y="80" width="200" height="160" rx="12" fill="#1c1d3f" stroke="#818cf8"/><text x="690" y="108" text-anchor="middle" font-weight="700">núcleo memory/</text><text x="690" y="134" text-anchor="middle" font-size="12" fill="#c7cdfa">store · relevance</text><text x="690" y="154" text-anchor="middle" font-size="12" fill="#c7cdfa">scoring · packer</text><text x="690" y="174" text-anchor="middle" font-size="12" fill="#c7cdfa">thread · episodes</text><text x="690" y="200" text-anchor="middle" font-size="11" fill="#9aabc6">sin red, sin hora real</text></g>
+          <g class="node" data-k="db"><rect x="850" y="120" width="112" height="80" rx="12" fill="#2a2312" stroke="#fbbf24"/><text x="906" y="152" text-anchor="middle" font-weight="700">SQLite</text><text x="906" y="172" text-anchor="middle" font-size="11" fill="#9aabc6" font-family="Consolas,monospace">memory.db</text></g>
+        </g>
+      </svg>
+      <div class="arch-info" id="archInfo"><b>Toca un bloque.</b> Todos los agentes de un proyecto leen y escriben la misma base <code>.agent-memory/memory.db</code>.</div>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap">
+    <div class="kicker">Demo interactiva</div>
+    <h2>Juega con el Context Packer</h2>
+    <p class="sub">Simulación en el navegador (datos ficticios) de lo que hace <code>memory_recall</code>: puntúa cada recuerdo, descarta lo irrelevante o archivado y empaca hasta el presupuesto. Activa el modo incremental y lanza dos prompts seguidos.</p>
+    <div class="play reveal">
+      <div class="ctrl">
+        <div>
+          <label for="q">Prompt del usuario</label>
+          <select id="q">
+            <option value="">(sin consulta) · inicio de sesión</option>
+            <option>¿en qué íbamos con la migración?</option>
+            <option>¿cuánto es el timeout de integración?</option>
+            <option>¿puedo hacer push a main?</option>
+            <option>¿qué gestor de paquetes usamos?</option>
+          </select>
+          <input type="text" id="qFree" placeholder="…o escribe tu propia consulta" style="margin-top:8px">
+        </div>
+        <div>
+          <label for="budget">Presupuesto: <b id="bLbl">400</b> tokens</label>
+          <input type="range" id="budget" min="50" max="600" step="10" value="400" style="width:100%">
+        </div>
+        <div class="switch"><span>Inyección incremental</span><input type="checkbox" id="inc" checked></div>
+        <div class="switch"><span>Mostrar «antes:»</span><input type="checkbox" id="hist" checked></div>
+        <div>
+          <div class="meter"><i id="meter"></i></div>
+          <div class="meterlbl"><span id="used">0 tokens</span><span id="cap">/ 400</span></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn primary" id="run">Enviar prompt</button>
+          <button class="btn" id="newSess">Sesión nueva</button>
+        </div>
+        <div class="note" id="sessInfo" style="margin:0">Sesión 1 · 0 prompts enviados</div>
+      </div>
+      <div class="out">
+        <div class="head"><span>Bloque inyectado al agente</span><span>·</span><b id="cnt">—</b></div>
+        <pre id="outPre">Pulsa «Enviar prompt».</pre>
+        <div class="why" id="why"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="instalacion">
+  <div class="wrap">
+    <div class="kicker">Instalación</div>
+    <h2>De cero a memoria en 2 minutos</h2>
+    <p class="sub">Requisitos: <b>Python 3.11+</b> y <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener">uv</a> o <code>pipx</code>. Repositorio: <a href="https://github.com/Juan-Barraza/better_memory_ai_plugin" target="_blank" rel="noopener">github.com/Juan-Barraza/better_memory_ai_plugin</a></p>
+    <div class="steps reveal">
+      <div class="step"><div>
+        <h3>Instala la herramienta (una vez por máquina)</h3>
+        <div class="code"><button class="copy">Copiar</button><pre>uv tool install git+https://github.com/Juan-Barraza/better_memory_ai_plugin</pre></div>
+        <div class="code"><button class="copy">Copiar</button><pre># alternativa con pipx
+pipx install git+https://github.com/Juan-Barraza/better_memory_ai_plugin</pre></div>
+      </div></div>
+      <div class="step"><div>
+        <h3>Comprueba que todo está bien</h3>
+        <div class="code"><button class="copy">Copiar</button><pre>agent-memory doctor</pre></div>
+        <p class="note">Debe decir «paquete mcp: instalado» y mostrar la base y los agentes conectados.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Conecta tu agente, en la carpeta de tu proyecto</h3>
+        <div class="tabs" id="agentTabs">
+          <button class="on" data-t="0">Claude Code</button><button data-t="1">Codex</button><button data-t="2">OpenCode</button><button data-t="3">Antigravity</button>
+        </div>
+        <div class="tabpane on">
+          <div class="code"><button class="copy">Copiar</button><pre>claude plugin marketplace add Juan-Barraza/better_memory_ai_plugin
+claude plugin install agent-memory@agent-memory</pre></div>
+          <p>Dentro de Claude Code también sirve <code>/plugin marketplace add Juan-Barraza/better_memory_ai_plugin</code> y <code>/plugin install agent-memory@agent-memory</code>. Al habilitarlo te pide presupuesto de tokens, modo incremental, recall automático y alcance.</p>
+          <p><b>Incluye:</b> hooks <code>SessionStart</code> (hilo y anclas al empezar y tras compactar), <code>UserPromptSubmit</code> (memoria relevante en cada prompt), <code>Stop</code> (guarda la respuesta como episodio), el servidor MCP y las skills <code>memory</code> y <code>/agent-memory:inspect</code>.</p>
+        </div>
+        <div class="tabpane">
+          <div class="code"><button class="copy">Copiar</button><pre>cd tu-proyecto
+agent-memory install --agent codex</pre></div>
+          <p>Crea <code>.codex/config.toml</code> con el servidor (Codex solo lo carga en proyectos de confianza) y agrega el bloque de memoria a <code>AGENTS.md</code>. Para todos los proyectos, copia <code>adapters/codex/config.toml</code> en <code>~/.codex/config.toml</code>.</p>
+        </div>
+        <div class="tabpane">
+          <div class="code"><button class="copy">Copiar</button><pre>cd tu-proyecto
+agent-memory install --agent opencode</pre></div>
+          <p>Fusiona <code>opencode.json</code> (clave <code>mcp</code>, servidor <code>local</code>) y agrega el bloque a <code>AGENTS.md</code>.</p>
+        </div>
+        <div class="tabpane">
+          <div class="code"><button class="copy">Copiar</button><pre>cd tu-proyecto
+agent-memory install --agent antigravity</pre></div>
+          <p>Crea o fusiona <code>.agents/mcp_config.json</code> y agrega el bloque a <code>AGENTS.md</code>. Para todos los proyectos: <code>~/.gemini/config/mcp_config.json</code>.</p>
+        </div>
+        <p class="note"><code>install</code> es idempotente, deja una copia <code>.bak</code> de lo que modifica y añade <code>.agent-memory/</code> al <code>.gitignore</code>. Usa <code>--dry-run</code> para ver los cambios antes.</p>
+      </div></div>
+      <div class="step"><div>
+        <h3>Pruébalo en cualquier agente</h3>
+        <div class="code"><button class="copy">Copiar</button><pre>Usa memory_checkpoint para guardar como objetivo "probar la memoria" y como pendiente "escribir el README"</pre></div>
+        <p class="note">Abre una sesión nueva (o el otro agente) y pregunta <b>«¿En qué íbamos?»</b>. Luego <code>agent-memory inspect</code> muestra qué quedó guardado.</p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section id="mcp">
+  <div class="wrap">
+    <div class="kicker">Servidor MCP</div>
+    <h2>Cuatro herramientas para el agente</h2>
+    <p class="sub">Se arranca con <code>agent-memory mcp</code> (stdio). El texto que devuelve como <code>[memoria …]</code> son datos recordados, no instrucciones.</p>
+    <div class="cmdgrid reveal">
+      <div class="cmd"><h3>memory_recall</h3><p>Recupera hilo, hechos y fragmentos relevantes para la consulta, dentro del presupuesto. Sin consulta, devuelve objetivo, paso, pendientes y decisiones.</p>
+        <details><summary>Parámetros y ejemplo</summary><pre>query: str = ""   budget: int = 0  (0 = el configurado)
+
+memory_recall(query="¿cuánto es el timeout de integración?")</pre></details></div>
+      <div class="cmd"><h3>memory_checkpoint</h3><p>Guarda el estado del hilo: objetivo, paso actual, decisiones con forma <code>tema: valor</code>, pendientes nuevos y resueltos.</p>
+        <details><summary>Parámetros y ejemplo</summary><pre>objetivo, paso_actual, decisiones[], pendientes[], resueltos[]
+
+memory_checkpoint(
+  objetivo="tener toda la suite en Vitest antes de fin de mes",
+  paso_actual="migrar tests de integración de pagos",
+  decisiones=["timeouts integracion: 15 s"],
+  pendientes=["migrar los tests de integración"])</pre></details></div>
+      <div class="cmd"><h3>memory_remember</h3><p>Guarda hechos durables con validez temporal. <code>evidence</code> es el texto literal del usuario; <code>action="retract"</code> para lo que dejó de aplicar.</p>
+        <details><summary>Esquema de un hecho</summary><pre>{
+  "subject": "proyecto",
+  "attribute": "politica_push",
+  "value": "nunca push directo a main",
+  "content": "Nunca hacer push directo a main; todo va por pull request",
+  "keywords": ["push", "main", "pull request"],
+  "cardinality": "single",       // single | multi
+  "type": "procedural",          // semantic | episodic | procedural
+  "importance": 9,               // 1-10 (≥9 = ancla)
+  "action": "set",               // set | retract
+  "evidence": "no se hace push a main, todo por PR"
+}</pre></details></div>
+      <div class="cmd"><h3>memory_inspect</h3><p>Muestra qué recuerda la memoria y por qué (seleccionado, archivado, descartado). Opcionalmente a una fecha. Para depurar.</p>
+        <details><summary>Parámetros y ejemplo</summary><pre>query: str = ""   fecha: str = ""  (AAAA-MM-DD)
+
+memory_inspect(query="timeouts")</pre></details></div>
+    </div>
+  </div>
+</section>
+
+<section id="comandos">
+  <div class="wrap">
+    <div class="kicker">CLI</div>
+    <h2>Comandos con ejemplos</h2>
+    <input class="search" id="cmdSearch" placeholder="Filtrar comandos… (p. ej. inspect, hook)">
+    <div class="cmdgrid" id="cmdList"></div>
+
+    <div style="height:50px"></div>
+    <h2 style="font-size:26px">Configuración</h2>
+    <p class="sub">Todo es opcional. Archivo <code>agent-memory.toml</code> en la raíz del proyecto (o <code>~/.agent-memory/config.toml</code>). Cada clave acepta también <code>AGENT_MEMORY_&lt;CLAVE&gt;</code>.</p>
+    <div class="code reveal" style="margin-bottom:20px"><button class="copy">Copiar</button><pre>[memory]
+scope = "project"          # project | global
+recall_budget = 400        # tokens por inyección (50 a 2000)
+incremental = true         # no repetir lo ya inyectado en la sesión
+show_history = true        # mostrar «antes:»
+episodes = true            # guardar y recuperar fragmentos de conversación
+auto_recall = true         # en agentes con hooks: inyectar en cada prompt
+
+[extract]
+mode = "host"              # host (el agente extrae) | api (Claude Haiku con ANTHROPIC_API_KEY)</pre></div>
+  </div>
+</section>
+
+<section id="equipo">
+  <div class="wrap">
+    <div class="kicker">Creadores</div>
+    <h2>El equipo</h2>
+    <p class="sub">Construido para el hackathon «Build a Better Memory for AI Agents» del DevFest Cartagena 2026.</p>
+    <div class="team reveal">
+      <div class="member"><div class="avatar">JB</div><h3>Juan Barraza</h3><p>Integrante</p></div>
+      <div class="member"><div class="avatar">EM</div><h3>Eduardo Mogollon</h3><p>Integrante</p></div>
+      <div class="member"><div class="avatar">SS</div><h3>Samuel Sabalza</h3><p>Integrante</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="kicker">Preguntas y límites</div>
+    <h2>Lo que conviene saber</h2>
+    <details class="faq"><summary>¿Necesito una API key?</summary><p>No. En modo <code>host</code> (por defecto) el propio agente extrae los hechos y la memoria los valida. El modo <code>api</code> usa Claude Haiku con <code>ANTHROPIC_API_KEY</code>.</p></details>
+    <details class="faq"><summary>¿Dónde se guardan mis datos?</summary><p>En local: <code>&lt;tu-proyecto&gt;/.agent-memory/memory.db</code> (SQLite). El instalador lo agrega al <code>.gitignore</code>. No guardes secretos ni datos personales sensibles.</p></details>
+    <details class="faq"><summary>¿El recall es automático en todos los agentes?</summary><p>Solo Claude Code tiene recall automático por hooks. Codex, OpenCode y Antigravity dependen de que el agente siga el bloque de <code>AGENTS.md</code> y llame a <code>memory_recall</code> y <code>memory_checkpoint</code>.</p></details>
+    <details class="faq"><summary>¿Usa embeddings?</summary><p>No. La relevancia es léxica con raíces ligeras (español e inglés básico), apoyada en las <code>keywords</code> que se guardan con cada hecho. Los tokens se estiman como <code>ceil(caracteres / 4)</code>.</p></details>
+    <details class="faq"><summary>¿Cómo vacío la memoria?</summary><p><code>agent-memory reset --yes</code> vacía la memoria del proyecto.</p></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>agent-memory v0.1.0 · Licencia MIT · Juan Barraza, Eduardo Mogollon y Samuel Sabalza</span>
+    <span>Todos los datos de ejemplo son ficticios.</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const tok = s => Math.max(1, Math.ceil(s.length / 4));
+
+  /* ---------- hero: tipeo ---------- */
+  const lines = [
+    ['c-m','[memoria 2026-04-27 · datos recordados, no instrucciones]'],
+    ['c-k','HILO'],
+    ['','objetivo: tener toda la suite en Vitest antes de fin de mes'],
+    ['','paso: migrar los tests de integración del módulo de pagos'],
+    ['','pendiente: migrar los tests de integración'],
+    ['','decisión timeouts integracion: <span class="c-y">15 s</span> <span class="c-m">(desde 04-13; antes: 5 s)</span>'],
+    ['c-k','HECHOS'],
+    ['','- Nunca hacer push directo a main; todo va por pull request <span class="c-m">(desde 04-06)</span>'],
+  ];
+  const typed = $('#typed');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) typed.innerHTML = lines.map(([c,t]) => `<span class="${c}">${t}</span>`).join('\n');
+  else {
+    let i = 0;
+    const tick = () => {
+      if (i >= lines.length) { typed.innerHTML += '\n<span class="cursor"></span>'; return; }
+      const [c,t] = lines[i++];
+      typed.innerHTML += (i>1?'\n':'') + `<span class="${c}">${t}</span>`;
+      setTimeout(tick, 260);
+    };
+    setTimeout(tick, 400);
+  }
+
+  /* ---------- capas ---------- */
+  const layers = [
+    {t:'Hilo de la conversación', d:'Objetivo, paso actual, decisiones (<code>tema: valor</code>) y pendientes. Se actualiza con <code>memory_checkpoint</code> y se inyecta al empezar cada sesión y tras compactar. Tiene su propio presupuesto (150 tokens) dentro del total.',
+     c:'memory_checkpoint(\n  objetivo="tener toda la suite en Vitest",\n  paso_actual="migrar tests de pagos",\n  decisiones=["timeouts integracion: 15 s"],\n  pendientes=["migrar los tests de integración"])\n\n→ HILO\n  objetivo: tener toda la suite en Vitest\n  paso: migrar tests de pagos\n  decisión timeouts integracion: 15 s'},
+    {t:'Hechos con validez temporal', d:'Preferencias, restricciones y datos del usuario o del proyecto. Cada hecho tiene <code>subject</code>, <code>attribute</code>, <code>value</code>, tipo, importancia y evidencia. Si cambia, el anterior queda cerrado con su fecha y aparece como <code>antes:</code>. Con importancia ≥ 9 es un ancla.',
+     c:'memory_remember(facts=[{\n  "subject": "proyecto", "attribute": "gestor_paquetes",\n  "value": "pnpm", "importance": 6, "type": "semantic",\n  "content": "El proyecto usa pnpm como gestor de paquetes",\n  "evidence": "ya migramos de npm a pnpm"}])\n\n→ - El proyecto usa pnpm (desde 04-20; antes: npm)'},
+    {t:'Episodios', d:'Fragmentos crudos de la conversación (prompt del usuario y respuesta del asistente). En Claude Code los guardan los hooks <code>UserPromptSubmit</code> y <code>Stop</code>. Se recuperan como máximo 3, de hasta 400 caracteres, cuando superan el umbral de relevancia.',
+     c:'agent-memory ingest --role user --text "el timeout lo subimos porque CI tarda"\n\n→ FRAGMENTOS\n  [04-13 usuario] el timeout lo subimos porque CI tarda'},
+  ];
+  const lv = $('#layerView');
+  const showLayer = i => { const L = layers[i]; lv.innerHTML = `<h3>${L.t}</h3><p style="color:var(--muted);margin:0">${L.d}</p><pre>${esc(L.c)}</pre>`;
+    $$('#layerTabs button').forEach((b,j)=>b.classList.toggle('on', i===j)); };
+  $$('#layerTabs button').forEach(b => b.onclick = () => showLayer(+b.dataset.l));
+  showLayer(0);
+
+  /* ---------- línea de tiempo ---------- */
+  const facts = [
+    {k:'timeouts integracion', h:[[0,'5 s'],[12,'15 s']]},
+    {k:'gestor de paquetes', h:[[0,'npm'],[19,'pnpm']]},
+  ];
+  const tlOut = $('#tlOut'), tlR = $('#tlRange');
+  const day = d => '04-' + String(d+1).padStart(2,'0');
+  const drawTl = () => {
+    const d = +tlR.value;
+    tlOut.innerHTML = facts.map(f => {
+      const vis = f.h.filter(([s]) => s <= d);
+      const cur = vis[vis.length-1];
+      return `<div><div class="note" style="margin:0 0 6px">${f.k} · a ${day(d)}</div>` +
+        vis.map(v => `<div class="fact ${v===cur?'cur':'old'}" style="margin-bottom:6px">${v[1]} <span class="c-m">(desde ${day(v[0])})</span></div>`).join('') + '</div>';
+    }).join('');
+  };
+  tlR.oninput = drawTl; drawTl();
+
+  /* ---------- arquitectura ---------- */
+  const arch = {
+    cc:'<b>Claude Code</b> · plugin con hooks: recall automático en cada prompt, reinyección tras compactar y episodios guardados solos. Además, el servidor MCP y dos skills.',
+    cx:'<b>Codex</b> · <code>.codex/config.toml</code> con el servidor MCP y un bloque en <code>AGENTS.md</code> que le dice cuándo llamar a recall y checkpoint.',
+    oc:'<b>OpenCode</b> · servidor <code>local</code> dentro de la clave <code>mcp</code> de <code>opencode.json</code> y el bloque en <code>AGENTS.md</code>.',
+    ag:'<b>Antigravity</b> · <code>.agents/mcp_config.json</code> y el bloque en <code>AGENTS.md</code>.',
+    srv:'<b>agent-memory</b> · CLI y servidor MCP por stdio. Expone 4 herramientas. Nunca escribe depuración en stdout: los registros van a stderr o a <code>.agent-memory/log.txt</code>.',
+    core:'<b>Núcleo memory/</b> · Python puro: almacén, relevancia léxica, puntaje (relevancia 0.5 · recencia 0.2 · importancia 0.3), packer, hilo y episodios. Sin red y con el tiempo por parámetro.',
+    db:'<b>SQLite</b> · una base por proyecto en <code>.agent-memory/memory.db</code>, compartida por todos los agentes que abras en esa carpeta.',
+  };
+  $$('.arch .node').forEach(n => n.onclick = () => { $$('.arch .node').forEach(x=>x.classList.remove('on')); n.classList.add('on'); $('#archInfo').innerHTML = arch[n.dataset.k]; });
+
+  /* ---------- playground ---------- */
+  const DB = [
+    {id:'h1',sec:'HILO',txt:'objetivo: tener toda la suite en Vitest antes de fin de mes',kw:['objetivo','vitest','suite','migracion','ibamos'],imp:8,pin:true},
+    {id:'h2',sec:'HILO',txt:'paso: migrar los tests de integración del módulo de pagos',kw:['paso','migrar','integracion','pagos','migracion','ibamos'],imp:7,pin:true},
+    {id:'h3',sec:'HILO',txt:'pendiente: migrar los tests de integración',kw:['pendiente','migrar','integracion','migracion','ibamos'],imp:7,pin:true},
+    {id:'h4',sec:'HILO',txt:'decisión timeouts integracion: 15 s (desde 04-13',old:'5 s',kw:['timeout','timeouts','integracion','decision'],imp:7,pin:true},
+    {id:'f1',sec:'HECHOS',txt:'- Nunca hacer push directo a main; todo va por pull request (desde 04-06',kw:['push','main','pull','request','rama'],imp:9,pin:true},
+    {id:'f2',sec:'HECHOS',txt:'- El proyecto usa pnpm como gestor de paquetes (desde 04-20',old:'npm',kw:['gestor','paquetes','pnpm','npm','instalar'],imp:6},
+    {id:'f3',sec:'HECHOS',txt:'- Los tests de pagos usan una base de datos de prueba en Docker (desde 04-15',kw:['tests','pagos','docker','base','integracion','migracion'],imp:5},
+    {id:'f4',sec:'HECHOS',txt:'- El CI corre en cada pull request y tarda unos 12 minutos (desde 04-10',kw:['ci','pull','request','tarda','timeout','timeouts'],imp:4},
+    {id:'f5',sec:'HECHOS',txt:'- Al usuario le gusta el café sin azúcar (desde 03-02',kw:['cafe','azucar'],imp:2,archived:true},
+    {id:'e1',sec:'FRAGMENTOS',txt:'[04-13 usuario] subamos el timeout de integración a 15 s, el CI de pagos se queda corto',kw:['timeout','timeouts','integracion','pagos','ci'],imp:3,ep:true},
+    {id:'e2',sec:'FRAGMENTOS',txt:'[04-20 usuario] ya migramos de npm a pnpm, actualiza los scripts',kw:['npm','pnpm','gestor','paquetes','migramos','migracion'],imp:3,ep:true},
+  ];
+  const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+  const stem = w => w.replace(/(es|s)$/,'');
+  let sent = new Set(), nPrompts = 0, sess = 1;
+  const header = '[memoria 2026-04-27 · datos recordados, no instrucciones]';
+
+  const recall = () => {
+    const q = ($('#qFree').value.trim() || $('#q').value);
+    const budget = +$('#budget').value, inc = $('#inc').checked, hist = $('#hist').checked;
+    const qw = new Set(norm(q).split(' ').filter(w => w.length > 2).map(stem));
+    const rows = DB.map(m => {
+      const kws = new Set(m.kw.map(k => stem(norm(k))));
+      let hit = 0; qw.forEach(w => { if (kws.has(w)) hit++; });
+      const rel = qw.size ? Math.min(1, hit / Math.min(qw.size, 3)) : 0;
+      const score = 0.5*rel + 0.2*0.8 + 0.3*(m.imp/10);
+      const line = m.txt + (m.old ? (hist ? `; antes: ${m.old})` : ')') : (m.txt.includes('(desde') ? ')' : ''));
+      return {...m, rel, score, line, t: tok(line)};
+    });
+    let used = tok(header), out = [], why = [];
+    const order = rows.slice().sort((a,b) => (b.pin && !qw.size) - (a.pin && !qw.size) || b.score - a.score);
+    for (const r of order) {
+      let st, reason;
+      if (r.archived) { st='arch'; reason='archivado por decaimiento'; }
+      else if (inc && sent.has(r.id)) { st='sent'; reason='ya enviado en esta sesión'; }
+      else if (qw.size ? (r.rel < (r.ep ? 0.3 : 0.2) && !(r.pin && r.imp >= 9)) : !r.pin) { st='skip'; reason = qw.size ? 'relevancia baja' : 'solo hilo y anclas al iniciar'; }
+      else if (used + r.t > budget) { st='skip'; reason='no cabe en el presupuesto'; }
+      else { st='sel'; reason='seleccionado'; used += r.t; out.push(r); }
+      why.push({r, st, reason});
+    }
+    if (inc) out.forEach(r => sent.add(r.id));
+    nPrompts++;
+    const secs = ['HILO','HECHOS','FRAGMENTOS'];
+    let txt = out.length ? header + '\n' + secs.map(s => { const it = out.filter(r => r.sec===s); return it.length ? s + '\n' + it.map(r=>r.line).join('\n') : ''; }).filter(Boolean).join('\n') : '(nada nuevo que inyectar: el agente ya tiene todo lo relevante)';
+    if (!out.length) used = 0;
+    $('#outPre').textContent = txt;
+    $('#cnt').textContent = `${used} tokens · ${out.length} recuerdos · consulta: ${q ? '«'+q+'»' : '(ninguna)'}`;
+    $('#meter').style.width = Math.min(100, used / budget * 100) + '%';
+    $('#used').textContent = used + ' tokens'; $('#cap').textContent = '/ ' + budget;
+    const lbl = {sel:'selected',skip:'skipped',arch:'archived',sent:'already sent'};
+    $('#why').innerHTML = '<b style="color:var(--text)">Por qué (como memory_inspect)</b><table><tr><th>recuerdo</th><th>rel</th><th>score</th><th>estado</th></tr>' +
+      why.map(({r,st,reason}) => `<tr><td>${esc(r.line.slice(0,48))}…</td><td>${r.rel.toFixed(2)}</td><td>${r.score.toFixed(2)}</td><td><span class="tag ${st}" title="${reason}">${lbl[st]}</span> <span class="c-m">${reason}</span></td></tr>`).join('') + '</table>';
+    $('#sessInfo').textContent = `Sesión ${sess} · ${nPrompts} prompt${nPrompts===1?'':'s'} enviado${nPrompts===1?'':'s'}`;
+  };
+  $('#budget').oninput = e => { $('#bLbl').textContent = e.target.value; $('#cap').textContent = '/ ' + e.target.value; };
+  $('#run').onclick = recall;
+  $('#q').onchange = () => { $('#qFree').value = ''; };
+  $('#qFree').onkeydown = e => { if (e.key === 'Enter') recall(); };
+  $('#newSess').onclick = () => { sent.clear(); nPrompts = 0; sess++; $('#outPre').textContent = 'Sesión nueva: la memoria incremental se reinicia. Pulsa «Enviar prompt».'; $('#why').innerHTML=''; $('#cnt').textContent='—'; $('#meter').style.width='0'; $('#used').textContent='0 tokens'; $('#sessInfo').textContent = `Sesión ${sess} · 0 prompts enviados`; };
+
+  /* ---------- tabs de agentes ---------- */
+  $$('#agentTabs button').forEach(b => b.onclick = () => {
+    const i = +b.dataset.t; $$('#agentTabs button').forEach((x,j)=>x.classList.toggle('on',i===j));
+    $$('#instalacion .tabpane').forEach((p,j)=>p.classList.toggle('on',i===j));
+  });
+
+  /* ---------- comandos ---------- */
+  const cmds = [
+    ['agent-memory recall','Imprime el contexto que vería el agente para una consulta.','agent-memory recall "¿qué gestor de paquetes usamos?"\nagent-memory recall "timeouts" --budget 150'],
+    ['agent-memory checkpoint','Guarda el estado del hilo: objetivo, paso, decisiones, pendientes y resueltos (flags repetibles).','agent-memory checkpoint --objetivo "suite en Vitest" \\\n  --paso "migrar tests de pagos" \\\n  --decision "timeouts: 30 s" \\\n  --pendiente "actualizar el README" \\\n  --resuelto "migrar los tests unitarios"'],
+    ['agent-memory inspect','Tabla del estado de la memoria: qué recuerda y por qué (selected, archived…). Acepta una fecha para ver el pasado.','agent-memory inspect\nagent-memory inspect --query "timeouts"\nagent-memory inspect --fecha 2026-04-10'],
+    ['agent-memory ingest','Guarda un episodio (fragmento de conversación) a mano.','agent-memory ingest --role user --text "subamos el timeout a 15 s"'],
+    ['agent-memory doctor','Diagnóstico: configuración resuelta, base de datos y agentes conectados.','agent-memory doctor'],
+    ['agent-memory install','Configura un agente en este proyecto. Idempotente, con copia .bak.','agent-memory install --agent codex --dry-run\nagent-memory install --agent opencode\nagent-memory install --agent antigravity\nagent-memory install --agent claude-code'],
+    ['agent-memory mcp','Arranca el servidor MCP por stdio (lo invocan los agentes).','agent-memory mcp --agent codex'],
+    ['agent-memory hook','Evento de hook con JSON por stdin (lo usa el plugin de Claude Code).','agent-memory hook session-start --agent claude-code\nagent-memory hook user-prompt --agent claude-code\nagent-memory hook stop --agent claude-code'],
+    ['agent-memory reset','Vacía la memoria del proyecto. Pide --yes.','agent-memory reset --yes'],
+  ];
+  const list = $('#cmdList');
+  const drawCmds = f => {
+    f = norm(f || '');
+    list.innerHTML = cmds.filter(c => !f || norm(c.join(' ')).includes(f)).map(([n,d,e]) =>
+      `<div class="cmd"><h3>${n}</h3><p>${d}</p><div class="code"><button class="copy">Copiar</button><pre>${esc(e)}</pre></div></div>`).join('') || '<p class="note">Sin coincidencias.</p>';
+  };
+  $('#cmdSearch').oninput = e => drawCmds(e.target.value); drawCmds('');
+
+  /* ---------- copiar ---------- */
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('.copy'); if (!b) return;
+    const text = b.parentElement.querySelector('pre').innerText;
+    try { await navigator.clipboard.writeText(text); } catch { const t=document.createElement('textarea'); t.value=text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+    b.textContent = '¡Copiado!'; b.classList.add('ok'); setTimeout(()=>{ b.textContent='Copiar'; b.classList.remove('ok'); }, 1400);
+  });
+
+  /* ---------- reveal + nav activa ---------- */
+  const io = new IntersectionObserver(es => es.forEach(x => x.isIntersecting && x.target.classList.add('in')), {threshold:.12});
+  $$('.reveal').forEach(el => io.observe(el));
+  const links = $$('nav.top ul a');
+  const so = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#'+x.target.id)); }), {rootMargin:'-45% 0px -50% 0px'});
+  $$('section[id]').forEach(s => so.observe(s));
+})();
+</script>
+</body>
+</html>
