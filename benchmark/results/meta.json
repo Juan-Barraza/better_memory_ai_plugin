@@ -1,0 +1,1 @@
+{"fake": true, "split": "dev", "configs": ["c0", "c1full", "c1trunc", "c2", "c3", "c3oracle"], "budgets": [150, 400]}
