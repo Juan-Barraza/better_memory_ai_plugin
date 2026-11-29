@@ -190,7 +190,7 @@ document.querySelectorAll('.row').forEach(r=>{
 """
 
 
-def build(results: Path, ab_path: Path) -> str:
+def build(results: Path, ab_path: Path, home_url: str | None = None) -> str:
     rows = read_csv(results / 'raw.csv')
     srows = read_csv(results / 'session_tokens.csv')
     meta_path = results / 'meta.json'
@@ -219,8 +219,9 @@ def build(results: Path, ab_path: Path) -> str:
               'respuestas de un modelo requiere correr el benchmark con la API. Son pocas preguntas: muestran el '
               'mecanismo, no prueban superioridad.</p>') if fake else ''
     install = (
-        '<h2>Instalación</h2><pre>git clone ' + REPO + '\npython -m pip install --user -e better_memory_ai_plugin\n'
+        '<h2>Instalación</h2><pre>python -m pip install --user ' + REPO + '/archive/refs/heads/main.zip\n'
         'agent-memory doctor</pre>'
+        '<p>Para actualizar más adelante, con los agentes abiertos: <code>agent-memory update</code>.</p>'
         '<div class="grid3">'
         '<div class="card"><h3>Claude Code</h3><p>Recall automático por hooks.</p><pre>claude plugin marketplace add '
         'Juan-Barraza/better_memory_ai_plugin\nclaude plugin install agent-memory@agent-memory</pre></div>'
@@ -252,7 +253,8 @@ def build(results: Path, ab_path: Path) -> str:
             '<p class="lede">Una memoria local compartida por Claude Code, OpenCode, Antigravity y Codex. Empiezas una '
             'tarea en un agente y la sigues en otro: objetivo, decisiones, pendientes y reglas llegan en unos cientos '
             'de tokens, no en toda la conversación.</p>'
-            f'<p><a href="{REPO}">Código y documentación en GitHub</a></p>'
+            + (f'<p><a href="{esc(home_url)}">← Volver a la documentación</a> · ' if home_url else '<p>')
+            + f'<a href="{REPO}">Código en GitHub</a></p>'
             + tiles + method + cov_html + ses_html + ab_section(ab_path) + how + install + limits
             + f'<footer>Generado el {date.today():%Y-%m-%d} con <code>python -m eval.site</code> a partir de '
             '<code>results/</code>. Hackathon «Build a Better Memory for AI Agents», DevFest Cartagena 2026. '
@@ -265,6 +267,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument('--results', default='results')
     ap.add_argument('--ab', default='results/ab_agentes.json')
     ap.add_argument('--out', default='docs/index.html')
+    ap.add_argument('--home-url', default=None, help='enlace de vuelta a la documentación (en la rama pages: ../)')
     a = ap.parse_args(argv)
     results = Path(a.results)
     if not (results / 'raw.csv').exists():
@@ -272,7 +275,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(build(results, Path(a.ab)), encoding='utf-8')
+    out.write_text(build(results, Path(a.ab), a.home_url), encoding='utf-8')
     nojekyll = out.parent / '.nojekyll'
     if not nojekyll.exists():
         nojekyll.write_text('', encoding='utf-8')
