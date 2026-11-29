@@ -77,8 +77,15 @@ Luego, en la carpeta de TU proyecto, conecta el agente que uses:
 | OpenCode | `agent-memory install --agent opencode` |
 | Antigravity | `agent-memory install --agent antigravity` (plugin de workspace con MCP, reglas y hook; `--global` como alternativa) |
 
-`install` crea o fusiona la configuración MCP del agente, agrega un bloque corto a `AGENTS.md` (en Antigravity,
-las reglas van dentro de su plugin `.agents/plugins/agent-memory/`) y añade `.agent-memory/` al `.gitignore`. Es idempotente y deja una copia `.bak` de lo que modifica. Usa `--dry-run`
+`install` crea o fusiona la configuración MCP del agente y agrega un bloque corto a `AGENTS.md` (en Antigravity,
+el hook y las reglas van en su plugin `.agents/plugins/agent-memory/` y el MCP en `.agents/mcp_config.json`).
+
+**¿Se suben al repositorio?** La base `.agent-memory/` nunca. La configuración es opcional:
+- **Modo personal (por defecto):** lo que crea la instalación se ignora en `.git/info/exclude`, que es local y no se
+  comparte; el `.gitignore` del proyecto no se toca. Ideal si solo tú usas agent-memory en ese repo.
+- **Modo equipo (`--equipo`):** la configuración queda para versionarse (todo el equipo la recibe) y solo
+  `.agent-memory/` va al `.gitignore`.
+Si `AGENTS.md` ya está versionado, el bloque aparecerá en `git diff`: el instalador lo avisa. Es idempotente y deja una copia `.bak` de lo que modifica. Usa `--dry-run`
 para ver los cambios antes de aplicarlos. El detalle por agente y cómo probarlo está en [adapters/README.md](adapters/README.md).
 
 ## Configuración

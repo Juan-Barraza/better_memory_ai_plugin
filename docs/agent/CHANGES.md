@@ -1,5 +1,13 @@
 # Cambios a las especificaciones (antes de empezar a programar)
 
+## v0.3.1 (2026-11-29): Antigravity MCP, modo personal y aviso por turnos
+| Hallazgo | Cambio | Dónde |
+|---|---|---|
+| Antigravity 2.0 ejecutó el hook del plugin pero no arrancó el MCP declarado en el plugin | El MCP vuelve a `.agents/mcp_config.json`; el plugin queda con hook y reglas | m20 |
+| ¿Hay que subir AGENTS.md y la configuración generada? | Modo personal por defecto (`.git/info/exclude`, local); `--equipo` para versionarla | m20 |
+| El aviso de sesión larga estimó 2,4 millones de tokens (el transcript incluye imágenes e historia previa a la compactación) | Se cuenta por turnos desde la última compactación | m18 |
+| OpenCode: con `"protocol": "legacy"` su log ya registra `mcp connected tools=5` | (sin cambio de código) | — |
+
 ## v2.2 (2026-11-29): OpenCode, actualizar sin cerrar agentes, ahorro de tokens y página pública
 | Hallazgo o pedido | Cambio | Dónde |
 |---|---|---|
