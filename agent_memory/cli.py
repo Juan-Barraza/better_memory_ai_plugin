@@ -149,8 +149,10 @@ def cmd_doctor(a, s) -> int:
     checks = {
         'Codex (.codex/config.toml)': (root / '.codex' / 'config.toml', 'mcp_servers.agent-memory'),
         'OpenCode (opencode.json)': (root / 'opencode.json', '"agent-memory"'),
-        'Antigravity (plugin .agents/plugins/agent-memory)': (root / '.agents' / 'plugins' / 'agent-memory' /
-                                                            'mcp_config.json', '"agent-memory"'),
+        'OpenCode con protocol legacy': (root / 'opencode.json', '"legacy"'),
+        'Antigravity MCP (.agents/mcp_config.json)': (root / '.agents' / 'mcp_config.json', '"agent-memory"'),
+        'Antigravity hook y reglas (.agents/plugins/agent-memory)': (root / '.agents' / 'plugins' / 'agent-memory' /
+                                                                   'hooks.json', 'pre-invocation'),
         'Antigravity (global ~/.gemini/config/mcp_config.json)': (Path.home() / '.gemini' / 'config' /
                                                                 'mcp_config.json', '"agent-memory"'),
         'Bloque en AGENTS.md': (root / 'AGENTS.md', 'agent-memory:start'),
@@ -158,12 +160,16 @@ def cmd_doctor(a, s) -> int:
     for name, (path, needle) in checks.items():
         ok = path.exists() and needle in path.read_text(encoding='utf-8', errors='replace')
         print(f'{name}: {"sí" if ok else "no"}')
+    exclude = root / '.git' / 'info' / 'exclude'
+    personal = exclude.exists() and '.agent-memory/' in exclude.read_text(encoding='utf-8', errors='replace').split()
+    print(f'archivos de agent-memory ignorados localmente (.git/info/exclude): {"sí" if personal else "no"}')
     return 0
 
 
 def cmd_install(a, s) -> int:
     from .install import install
-    for line in install(a.agent, s.project_root, dry_run=a.dry_run, global_config=a.global_config):
+    for line in install(a.agent, s.project_root, dry_run=a.dry_run, global_config=a.global_config,
+                        team=a.equipo):
         print(('(simulado) ' if a.dry_run else '') + line)
     return 0
 
@@ -221,6 +227,8 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument('--dry-run', action='store_true')
     x.add_argument('--global', dest='global_config', action='store_true',
                    help='antigravity: además escribe ~/.gemini/config/mcp_config.json')
+    x.add_argument('--equipo', action='store_true',
+                   help='configuración para versionar y compartir; por defecto es personal (.git/info/exclude)')
     x.set_defaults(fn=cmd_install)
     x = sub.add_parser('perfil', help='aplica reglas predefinidas (ahorro: respuestas compactas)')
     x.add_argument('nombre', choices=sorted(PROFILES))

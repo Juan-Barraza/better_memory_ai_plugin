@@ -8,7 +8,7 @@
         "antigravity"
       ],
       "env": {
-        "AGENT_MEMORY_PROJECT": "C:\\ruta\\absoluta\\de\\tu-proyecto"
+        "AGENT_MEMORY_PROJECT": "C:/ruta/absoluta/de/tu-proyecto"
       }
     }
   }

@@ -52,10 +52,13 @@ cd tu-proyecto
 agent-memory install --agent antigravity
 ```
 
-Crea un **plugin de workspace** en `.agents/plugins/agent-memory/` (ejemplo en [antigravity/plugin/](antigravity/plugin/)) con:
-- `mcp_config.json`: el servidor, fijado a la ruta de este proyecto;
-- `hooks.json`: un hook `PreInvocation` que inyecta el hilo y las reglas al empezar (y solo lo nuevo después);
-- `rules/agent-memory.md`: las instrucciones de uso de la memoria.
+Crea dos cosas:
+- `.agents/mcp_config.json` (ejemplo: [antigravity/mcp_config.json](antigravity/mcp_config.json)): el servidor MCP,
+  fijado a la ruta de este proyecto. Es la configuración que Antigravity 2.0 sí arranca.
+- Un **plugin de workspace** en `.agents/plugins/agent-memory/` (ejemplo en [antigravity/plugin/](antigravity/plugin/)):
+  `hooks.json` con un hook `PreInvocation` que inyecta el hilo y las reglas al empezar (y solo lo nuevo después), y
+  `rules/agent-memory.md` con las instrucciones de uso. En la prueba real Antigravity ejecutó el hook del plugin pero no
+  arrancó un MCP declarado dentro del plugin; por eso el MCP va aparte.
 
 Reinicia Antigravity y revisa **… > MCP Servers**: debe aparecer `agent-memory`. Si no aparece, usa la configuración
 global, que el IDE siempre lee:
@@ -66,6 +69,12 @@ agent-memory install --agent antigravity --global
 
 Esto fusiona `~/.gemini/config/mcp_config.json` (ejemplo: [antigravity/global_mcp_config.json](antigravity/global_mcp_config.json))
 sin tocar otros servidores y deja una copia `.bak`.
+
+## ¿Subir estos archivos al repositorio?
+
+Por defecto la instalación es **personal**: todo lo que crea (configuración MCP, plugin, `AGENTS.md` si no existía y
+la base `.agent-memory/`) se ignora en `.git/info/exclude`, que no se comparte. Con `--equipo` la configuración queda
+lista para versionarse y solo la base va al `.gitignore`.
 
 ## Comprobación rápida en cualquier agente
 

@@ -47,14 +47,10 @@ def test_other_agents_examples_match_installer():
 def test_antigravity_plugin_example_matches_installer(tmp_path):
     expected = antigravity_plugin(tmp_path)
     for rel, text in expected.items():
-        example = (AD / 'antigravity' / 'plugin' / rel).read_text(encoding='utf-8')
-        if rel == 'mcp_config.json':               # la ruta absoluta cambia por máquina
-            a, b = json.loads(example), json.loads(text)
-            for d in (a, b):
-                d['mcpServers']['agent-memory'].pop('env')
-            assert a == b
-        else:
-            assert example == text, rel
+        assert (AD / 'antigravity' / 'plugin' / rel).read_text(encoding='utf-8') == text, rel
+    assert not (AD / 'antigravity' / 'plugin' / 'mcp_config.json').exists()
+    ws = load('adapters/antigravity/mcp_config.json')['mcpServers']['agent-memory']
+    assert {k: v for k, v in ws.items() if k != 'env'} == ANTIGRAVITY_ENTRY and 'AGENT_MEMORY_PROJECT' in ws['env']
 
 
 def test_agents_block():

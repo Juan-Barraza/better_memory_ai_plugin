@@ -98,3 +98,7 @@ En la prueba real, el IDE de Antigravity no cargó `.agents/mcp_config.json`. Su
 ## Cambios v2.2
 - OpenCode: la entrada lleva `"protocol": "legacy"` (ver m17). Verificado contra su log y con un handshake clásico simulado.
 - Antigravity 2.0 cargó el plugin de workspace `.agents/plugins/agent-memory/` en la prueba real (respondió «¿por dónde quedamos?» desde la memoria).
+
+## Cambios v0.3.1
+- Antigravity: el MCP vuelve a `.agents/mcp_config.json` (con `env.AGENT_MEMORY_PROJECT`). El plugin `.agents/plugins/agent-memory/` queda solo con `plugin.json`, `hooks.json` y `rules/`. Evidencia: en la prueba con la v0.3.0 el hook del plugin inyectó la memoria, pero el registro de Antigravity no muestra ningún servidor MCP arrancado y el agente dijo no tener las herramientas; con la v0.1 (`.agents/mcp_config.json`) sí usó `memory_inspect` y `memory_checkpoint`. El instalador borra el `mcp_config.json` viejo del plugin.
+- Modo personal por defecto: lo que crea la instalación se añade a `.git/info/exclude` (local); `--equipo` deja la configuración para versionarse y solo añade `.agent-memory/` al `.gitignore`. Un `AGENTS.md` ya versionado no se oculta: se avisa que el bloque aparecerá en `git diff`.
