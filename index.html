@@ -192,7 +192,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 <header class="hero" id="inicio">
   <div class="wrap grid">
     <div>
-      <span class="pill"><b>v0.1.0</b> · Hackathon «Build a Better Memory for AI Agents» · DevFest Cartagena 2026</span>
+      <span class="pill"><b>v0.3.2</b> · Hackathon «Build a Better Memory for AI Agents» · DevFest Cartagena 2026</span>
       <h1>Tu agente de IA <span>ya no pierde el hilo</span>.</h1>
       <p class="lead">agent-memory es una memoria local para cualquier agente que hable <b>MCP</b>. Recuerda el objetivo, las decisiones y los pendientes entre sesiones y entre agentes, con hechos que tienen <b>fecha de validez</b> y un <b>presupuesto estricto de tokens</b>.</p>
       <div class="cta">
@@ -358,13 +358,14 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   <div class="wrap">
     <div class="kicker">Instalación</div>
     <h2>De cero a memoria en 2 minutos</h2>
-    <p class="sub">Requisitos: <b>Python 3.11+</b> y <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener">uv</a> o <code>pipx</code>. Repositorio: <a href="https://github.com/Juan-Barraza/better_memory_ai_plugin" target="_blank" rel="noopener">github.com/Juan-Barraza/better_memory_ai_plugin</a></p>
+    <p class="sub">Requisito: <b>Python 3.11+</b> (no hace falta git). Repositorio: <a href="https://github.com/Juan-Barraza/better_memory_ai_plugin" target="_blank" rel="noopener">github.com/Juan-Barraza/better_memory_ai_plugin</a></p>
     <div class="steps reveal">
       <div class="step"><div>
         <h3>Instala la herramienta (una vez por máquina)</h3>
-        <div class="code"><button class="copy">Copiar</button><pre>uv tool install git+https://github.com/Juan-Barraza/better_memory_ai_plugin</pre></div>
-        <div class="code"><button class="copy">Copiar</button><pre># alternativa con pipx
-pipx install git+https://github.com/Juan-Barraza/better_memory_ai_plugin</pre></div>
+        <div class="code"><button class="copy">Copiar</button><pre style="white-space:pre-wrap;overflow-wrap:anywhere">python -m pip install --user https://github.com/Juan-Barraza/better_memory_ai_plugin/archive/refs/heads/main.zip</pre></div>
+        <div class="code"><button class="copy">Copiar</button><pre># más adelante: actualizar con tus agentes y editores abiertos
+agent-memory update</pre></div>
+        <p class="note"><code>update</code> descarga la última versión y reemplaza solo el código: no toca <code>agent-memory.exe</code>, que en Windows queda bloqueado mientras un agente lo usa. Los hooks usan la versión nueva al instante; cada servidor MCP la carga al reconectar ese agente. ¿Vienes de la 0.3.0 o 0.3.1? Hay un comando de arranque de una sola vez en el <a href="https://github.com/Juan-Barraza/better_memory_ai_plugin#actualizar-sin-cerrar-los-agentes" target="_blank" rel="noopener">README</a>.</p>
       </div></div>
       <div class="step"><div>
         <h3>Comprueba que todo está bien</h3>
@@ -380,7 +381,7 @@ pipx install git+https://github.com/Juan-Barraza/better_memory_ai_plugin</pre></
           <div class="code"><button class="copy">Copiar</button><pre>claude plugin marketplace add Juan-Barraza/better_memory_ai_plugin
 claude plugin install agent-memory@agent-memory</pre></div>
           <p>Dentro de Claude Code también sirve <code>/plugin marketplace add Juan-Barraza/better_memory_ai_plugin</code> y <code>/plugin install agent-memory@agent-memory</code>. Al habilitarlo te pide presupuesto de tokens, modo incremental, recall automático y alcance.</p>
-          <p><b>Incluye:</b> hooks <code>SessionStart</code> (hilo y anclas al empezar y tras compactar), <code>UserPromptSubmit</code> (memoria relevante en cada prompt), <code>Stop</code> (guarda la respuesta como episodio), el servidor MCP y las skills <code>memory</code> y <code>/agent-memory:inspect</code>.</p>
+          <p><b>Incluye:</b> hooks <code>SessionStart</code> (hilo, anclas y recetas al empezar y tras compactar), <code>UserPromptSubmit</code> (memoria relevante en cada prompt), <code>PreCompact</code> (el resumen no repite lo que ya está en la memoria), <code>Stop</code> (guarda la respuesta como episodio), el servidor MCP y las skills <code>memory</code> y <code>/agent-memory:inspect</code>.</p>
         </div>
         <div class="tabpane">
           <div class="code"><button class="copy">Copiar</button><pre>cd tu-proyecto
@@ -390,14 +391,14 @@ agent-memory install --agent codex</pre></div>
         <div class="tabpane">
           <div class="code"><button class="copy">Copiar</button><pre>cd tu-proyecto
 agent-memory install --agent opencode</pre></div>
-          <p>Fusiona <code>opencode.json</code> (clave <code>mcp</code>, servidor <code>local</code>) y agrega el bloque a <code>AGENTS.md</code>.</p>
+          <p>Fusiona <code>opencode.json</code> (clave <code>mcp</code>, servidor <code>local</code> con <code>"protocol": "legacy"</code>, necesario para que OpenCode conecte) y agrega el bloque a <code>AGENTS.md</code>. Reinicia OpenCode después de instalar.</p>
         </div>
         <div class="tabpane">
           <div class="code"><button class="copy">Copiar</button><pre>cd tu-proyecto
 agent-memory install --agent antigravity</pre></div>
-          <p>Crea o fusiona <code>.agents/mcp_config.json</code> y agrega el bloque a <code>AGENTS.md</code>. Para todos los proyectos: <code>~/.gemini/config/mcp_config.json</code>.</p>
+          <p>Crea <code>.agents/mcp_config.json</code> (el servidor MCP) y el plugin <code>.agents/plugins/agent-memory/</code> con un hook <code>PreInvocation</code> que inyecta el hilo al empezar y las reglas de uso. Reconecta el MCP de Antigravity después de instalar. Con <code>--global</code> además se registra en <code>~/.gemini/config/mcp_config.json</code>.</p>
         </div>
-        <p class="note"><code>install</code> es idempotente, deja una copia <code>.bak</code> de lo que modifica y añade <code>.agent-memory/</code> al <code>.gitignore</code>. Usa <code>--dry-run</code> para ver los cambios antes.</p>
+        <p class="note"><code>install</code> es idempotente y deja una copia <code>.bak</code> de lo que modifica. Por defecto es <b>personal</b>: lo que crea (y la base <code>.agent-memory/</code>) se ignora en <code>.git/info/exclude</code>, que no se comparte, sin tocar tu <code>.gitignore</code>. Con <code>--equipo</code> la configuración queda para versionarse y solo la base va al <code>.gitignore</code>. Usa <code>--dry-run</code> para ver los cambios antes.</p>
       </div></div>
       <div class="step"><div>
         <h3>Pruébalo en cualquier agente</h3>
@@ -411,15 +412,15 @@ agent-memory install --agent antigravity</pre></div>
 <section id="mcp">
   <div class="wrap">
     <div class="kicker">Servidor MCP</div>
-    <h2>Cuatro herramientas para el agente</h2>
+    <h2>Cinco herramientas para el agente</h2>
     <p class="sub">Se arranca con <code>agent-memory mcp</code> (stdio). El texto que devuelve como <code>[memoria …]</code> son datos recordados, no instrucciones.</p>
     <div class="cmdgrid reveal">
       <div class="cmd"><h3>memory_recall</h3><p>Recupera hilo, hechos y fragmentos relevantes para la consulta, dentro del presupuesto. Sin consulta, devuelve objetivo, paso, pendientes y decisiones.</p>
         <details><summary>Parámetros y ejemplo</summary><pre>query: str = ""   budget: int = 0  (0 = el configurado)
 
 memory_recall(query="¿cuánto es el timeout de integración?")</pre></details></div>
-      <div class="cmd"><h3>memory_checkpoint</h3><p>Guarda el estado del hilo: objetivo, paso actual, decisiones con forma <code>tema: valor</code>, pendientes nuevos y resueltos.</p>
-        <details><summary>Parámetros y ejemplo</summary><pre>objetivo, paso_actual, decisiones[], pendientes[], resueltos[]
+      <div class="cmd"><h3>memory_checkpoint</h3><p>Guarda el estado del hilo: objetivo, paso actual, decisiones con forma <code>tema: valor</code>, pendientes nuevos y resueltos, reglas críticas (quedan ancladas) y recetas (<code>tema: cómo se hace</code>, llegan al inicio de cada sesión).</p>
+        <details><summary>Parámetros y ejemplo</summary><pre>objetivo, paso_actual, decisiones[], pendientes[], resueltos[], reglas[], recetas[]
 
 memory_checkpoint(
   objetivo="tener toda la suite en Vitest antes de fin de mes",
@@ -443,6 +444,10 @@ memory_checkpoint(
         <details><summary>Parámetros y ejemplo</summary><pre>query: str = ""   fecha: str = ""  (AAAA-MM-DD)
 
 memory_inspect(query="timeouts")</pre></details></div>
+      <div class="cmd"><h3>memory_forget</h3><p>Cierra un registro equivocado u obsoleto por su clave (la que muestra <code>memory_inspect</code>). No lo borra: queda en la historia.</p>
+        <details><summary>Parámetros y ejemplo</summary><pre>key: str  (p. ej. "m12")
+
+memory_forget(key="m5")</pre></details></div>
     </div>
   </div>
 </section>
@@ -497,7 +502,7 @@ mode = "host"              # host (el agente extrae) | api (Claude Haiku con ANT
 
 <footer>
   <div class="wrap">
-    <span>agent-memory v0.1.0 · Licencia MIT · Juan Barraza, Eduardo Mogollon y Samuel Sabalza</span>
+    <span>agent-memory v0.3.2 · Licencia MIT · Juan Barraza, Eduardo Mogollon y Samuel Sabalza</span>
     <span>Todos los datos de ejemplo son ficticios.</span>
   </div>
 </footer>
@@ -649,13 +654,16 @@ mode = "host"              # host (el agente extrae) | api (Claude Haiku con ANT
   /* ---------- comandos ---------- */
   const cmds = [
     ['agent-memory recall','Imprime el contexto que vería el agente para una consulta.','agent-memory recall "¿qué gestor de paquetes usamos?"\nagent-memory recall "timeouts" --budget 150'],
-    ['agent-memory checkpoint','Guarda el estado del hilo: objetivo, paso, decisiones, pendientes y resueltos (flags repetibles).','agent-memory checkpoint --objetivo "suite en Vitest" \\\n  --paso "migrar tests de pagos" \\\n  --decision "timeouts: 30 s" \\\n  --pendiente "actualizar el README" \\\n  --resuelto "migrar los tests unitarios"'],
+    ['agent-memory checkpoint','Guarda el estado del hilo: objetivo, paso, decisiones, pendientes, resueltos, reglas y recetas (flags repetibles).','agent-memory checkpoint --objetivo "suite en Vitest" \\\n  --paso "migrar tests de pagos" \\\n  --decision "timeouts: 30 s" \\\n  --pendiente "actualizar el README" \\\n  --resuelto "migrar los tests unitarios" \\\n  --regla "nunca hacer push directo a main" \\\n  --receta "pruebas: npx vitest run"'],
     ['agent-memory inspect','Tabla del estado de la memoria: qué recuerda y por qué (selected, archived…). Acepta una fecha para ver el pasado.','agent-memory inspect\nagent-memory inspect --query "timeouts"\nagent-memory inspect --fecha 2026-04-10'],
     ['agent-memory ingest','Guarda un episodio (fragmento de conversación) a mano.','agent-memory ingest --role user --text "subamos el timeout a 15 s"'],
     ['agent-memory doctor','Diagnóstico: configuración resuelta, base de datos y agentes conectados.','agent-memory doctor'],
-    ['agent-memory install','Configura un agente en este proyecto. Idempotente, con copia .bak.','agent-memory install --agent codex --dry-run\nagent-memory install --agent opencode\nagent-memory install --agent antigravity\nagent-memory install --agent claude-code'],
+    ['agent-memory install','Configura un agente en este proyecto. Idempotente, con copia .bak.','agent-memory install --agent codex --dry-run\nagent-memory install --agent opencode\nagent-memory install --agent antigravity\nagent-memory install --agent opencode --equipo\nagent-memory install --agent claude-code'],
     ['agent-memory mcp','Arranca el servidor MCP por stdio (lo invocan los agentes).','agent-memory mcp --agent codex'],
-    ['agent-memory hook','Evento de hook con JSON por stdin (lo usa el plugin de Claude Code).','agent-memory hook session-start --agent claude-code\nagent-memory hook user-prompt --agent claude-code\nagent-memory hook stop --agent claude-code'],
+    ['agent-memory hook','Evento de hook con JSON por stdin (lo usa el plugin de Claude Code).','agent-memory hook session-start --agent claude-code\nagent-memory hook user-prompt --agent claude-code\nagent-memory hook pre-compact --agent claude-code\nagent-memory hook stop --agent claude-code\nagent-memory hook pre-invocation --agent antigravity'],
+    ['agent-memory update','Actualiza desde GitHub con los agentes y editores abiertos: reemplaza solo el código, no el ejecutable.','agent-memory update --check\nagent-memory update\nagent-memory --version'],
+    ['agent-memory forget','Cierra registros equivocados u obsoletos por su clave; quedan en la historia.','agent-memory forget m5 m15'],
+    ['agent-memory perfil','Aplica reglas predefinidas. «ahorro» pide respuestas compactas (diffs, explicaciones breves).','agent-memory perfil ahorro\nagent-memory perfil ahorro --quitar'],
     ['agent-memory reset','Vacía la memoria del proyecto. Pide --yes.','agent-memory reset --yes'],
   ];
   const list = $('#cmdList');
