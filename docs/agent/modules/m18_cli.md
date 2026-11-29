@@ -95,3 +95,11 @@ Alias de campos, para aceptar los JSON de distintos agentes:
 - El `cwd` del hook sale de `cwd` o del primer `workspacePaths`. Alias de sesión: también `conversationId`.
 - `settings`: una ruta fija (`AGENT_MEMORY_PROJECT`, `CLAUDE_PROJECT_DIR`) que no existe en esta máquina se ignora.
 - `doctor` revisa el plugin de Antigravity en el proyecto y la configuración global `~/.gemini/config/mcp_config.json`.
+
+## Cambios v2.2
+- `agent-memory update [--check]` (`agent_memory/update.py`): con instalación editable desde un clon git hace `git fetch` + `git pull --ff-only` (rechaza si hay cambios locales). Si cambió `pyproject.toml`, indica reinstalar. Sin instalación editable, explica cómo migrar. Motivo medido en Windows: el `.exe` en uso no se puede reemplazar ni renombrar; los `.py` sí se actualizan con el servidor corriendo.
+- `python -m agent_memory …` equivale al ejecutable.
+- `agent-memory perfil ahorro [--quitar]`: tres reglas ancladas de respuesta compacta.
+- `checkpoint --receta 'tema: cómo'` (repetible).
+- Hook `pre-compact`: devuelve instrucciones para el resumen (no repetir lo que ya está en la memoria).
+- Aviso de sesión larga en `user-prompt` y `pre-invocation`: tamaño del transcript (`transcript_path`/`transcriptPath`, bytes / 5) por encima de `LONG_SESSION_TOKENS` (60000) y con el hilo guardado (menos de `CHECKPOINT_NUDGE_TURNS` turnos sin checkpoint). Una vez por umbral y sesión (`meta.long_note:<sesión>`).

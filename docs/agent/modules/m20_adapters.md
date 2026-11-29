@@ -94,3 +94,7 @@ En la prueba real, el IDE de Antigravity no cargó `.agents/mcp_config.json`. Su
 - `--global` además fusiona `~/.gemini/config/mcp_config.json` (un archivo vacío cuenta como `{}`). En ese caso el proyecto se elige por roots o por la carpeta actual.
 - Ejemplos en `adapters/antigravity/plugin/` y `adapters/antigravity/global_mcp_config.json`.
 - Sin verificar en ejecución real: el descubrimiento automático del plugin en `.agents/plugins/` y el formato exacto de salida del hook en la versión instalada. Si no aparece en «… > MCP Servers», usar `--global`.
+
+## Cambios v2.2
+- OpenCode: la entrada lleva `"protocol": "legacy"` (ver m17). Verificado contra su log y con un handshake clásico simulado.
+- Antigravity 2.0 cargó el plugin de workspace `.agents/plugins/agent-memory/` en la prueba real (respondió «¿por dónde quedamos?» desde la memoria).

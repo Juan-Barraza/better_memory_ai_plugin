@@ -7,6 +7,8 @@ cambiar de herramienta (de Claude Code a Codex, por ejemplo) se olvidan del obje
 pendientes. Las soluciones típicas (cargar todo el historial o usar un RAG ingenuo) gastan tokens en relleno y
 traen datos viejos que ya cambiaron.
 
+**Resultados y explicación visual:** [https://juan-barraza.github.io/better_memory_ai_plugin/](https://juan-barraza.github.io/better_memory_ai_plugin/)
+
 **`agent-memory`** es una memoria local que funciona con **Claude Code, Codex, OpenCode y Antigravity** (cualquier
 agente que hable MCP). Sigue el hilo de la conversación en **cualquier tema**, recuerda hechos con **fecha de
 validez** y gasta **pocos tokens al leer**.
@@ -34,6 +36,7 @@ HECHOS
 | **Recall sin LLM**: relevancia en Python puro, en milisegundos | Leer la memoria no cuesta llamadas a la API |
 | **Modo host**: el propio agente extrae y la memoria valida | No hace falta API key ni proveedor concreto |
 | **Una base SQLite por proyecto**, compartida entre agentes | Empiezas en Claude Code y sigues en Codex sin perder nada |
+| **Recetas y perfil de ahorro** | Los procedimientos que se repiten (cómo probar, cómo desplegar) llegan al inicio de cada sesión; `perfil ahorro` pide respuestas compactas |
 | **Defensas contra checkpoints mal formados** | Temas sinónimos o en inglés se unifican, las reglas quedan ancladas, una decisión sin tema reemplaza a la de su tema |
 
 ## Arquitectura
@@ -52,13 +55,18 @@ HECHOS
 
 ## Instalación (2 minutos)
 
-Requisitos: Python 3.11+ y [uv](https://docs.astral.sh/uv/) o `pipx`.
+Requisitos: Python 3.11+ y git.
 
 ```bash
-uv tool install git+https://github.com/Juan-Barraza/better_memory_ai_plugin
-# o: pipx install git+https://github.com/Juan-Barraza/better_memory_ai_plugin
+git clone https://github.com/Juan-Barraza/better_memory_ai_plugin
+python -m pip install --user -e better_memory_ai_plugin
 agent-memory doctor
 ```
+
+Se instala en modo editable a propósito: en Windows, `agent-memory.exe` queda bloqueado mientras un agente
+tiene abierto su servidor MCP, así que `pip install --upgrade` falla con los agentes abiertos. Con la
+instalación editable, **`agent-memory update` actualiza con un `git pull` sin cerrar nada**; los hooks usan la
+versión nueva al instante y cada servidor MCP la carga cuando reinicias ese agente (`memory_inspect` lo avisa).
 
 Luego, en la carpeta de TU proyecto, conecta el agente que uses:
 
@@ -100,6 +108,9 @@ agent-memory recall "¿qué gestor de paquetes usamos?"     # lo que vería el a
 agent-memory checkpoint --objetivo "..." --decision "timeouts: 30 s" --pendiente "..." --regla "..."
 agent-memory inspect --query "timeouts"                    # qué recuerda y por qué (selected, archived…)
 agent-memory forget m12                                     # cierra un registro equivocado (conserva la historia)
+agent-memory checkpoint --receta "pruebas: python -m pytest -q"   # procedimiento que llega al inicio de cada sesión
+agent-memory perfil ahorro                                  # reglas de respuesta compacta (--quitar para deshacer)
+agent-memory update                                         # actualiza sin cerrar los agentes (git pull)
 agent-memory doctor                                         # configuración resuelta y agentes conectados
 agent-memory reset --yes                                    # vacía la memoria del proyecto
 ```
@@ -109,13 +120,14 @@ agent-memory reset --yes                                    # vacía la memoria 
 ```bash
 python -m venv .venv && .venv/Scripts/activate     # en macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
-pytest -q                                           # 127 pruebas, sin API
+pytest -q                                           # 135 pruebas, sin API
 python scripts/smoke.py                             # de punta a punta: CLI, hooks y protocolo MCP real
 python scripts/smoke.py --api                       # además, el extractor con la API (requiere ANTHROPIC_API_KEY)
 python -m eval.validate data/scenarios
 python -m eval.run --split dev --fake --configs c0 c1full c1trunc c2 c3 c3oracle   # benchmark sin API
 python -m eval.run --split dev --budgets 150 400    # benchmark real (requiere ANTHROPIC_API_KEY)
 python -m eval.report                               # results/summary.md y la gráfica
+python -m eval.site                                 # página de resultados docs/index.html (se publica en la rama benchmark)
 ```
 
 El split `test` se corre una sola vez para el reporte final (`--confirm-test`). Las especificaciones de cada

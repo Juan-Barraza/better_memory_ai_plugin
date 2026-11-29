@@ -3,7 +3,8 @@
   "mcp": {
     "agent-memory": {
       "type": "local",
-      "command": ["agent-memory", "mcp", "--agent", "opencode"]
+      "command": ["agent-memory", "mcp", "--agent", "opencode"],
+      "protocol": "legacy"
     }
   }
 }

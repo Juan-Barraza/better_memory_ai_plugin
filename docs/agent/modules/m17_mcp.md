@@ -63,3 +63,8 @@ def run(agent: str = '') -> None         # carga settings, crea el estado y corr
 - `memory_checkpoint` acepta `reglas: list[str]`. Su descripción pide temas cortos en español, un pendiente por tarea y reglas para restricciones críticas.
 - **Detección del proyecto por «roots»:** las herramientas son `async` y reciben `ctx: Context` (no aparece en el esquema). En la primera llamada, si no hay `AGENT_MEMORY_PROJECT`, `AGENT_MEMORY_DB` ni `CLAUDE_PROJECT_DIR` y el cliente declara la capacidad `roots`, el servidor pide `roots/list` y usa la primera carpeta que exista (`ensure_project`, `uri_to_path`, `use_project`). Solo se intenta una vez por proceso. En la spec de MCP de 2026-07 `roots` figura como obsoleto: se usa solo si el cliente lo declara y, si falla, se sigue con la carpeta actual.
 - Verificado contra `mcp` 2.3: `from mcp.server.mcpserver import Context, MCPServer`; `ctx.client_capabilities`, `ctx.session.list_roots()`.
+
+## Cambios v2.2
+- `memory_checkpoint` acepta `recetas: list[str]`.
+- `memory_inspect` añade un aviso si la versión en disco (`agent_memory/__init__.py`) es distinta de la que cargó el servidor: hay que reiniciar el agente para que tome el código nuevo.
+- Compatibilidad: el SDK `mcp` 2.x sirve las dos eras del protocolo y la primera petición decide. Un cliente que sondea con 2026-07-28 y luego envía `initialize` en la misma conexión es rechazado: hay que configurarlo como `legacy` (caso OpenCode).

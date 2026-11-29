@@ -57,6 +57,7 @@ class Checkpoint:
     pendientes: list[str] = field(default_factory=list)
     resueltos: list[str] = field(default_factory=list)
     reglas: list[str] = field(default_factory=list)     # restricciones críticas -> hechos anclados
+    recetas: list[str] = field(default_factory=list)    # 'tema: cómo se hace' -> procedimientos reutilizables
 
 
 @dataclass

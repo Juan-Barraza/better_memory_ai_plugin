@@ -11,5 +11,9 @@ __pycache__/
 build/
 dist/
 .pytest_cache/
-results/*.csv
+# salidas generadas: se publican en la rama `benchmark`, no en main
+results/*
 !results/.gitkeep
+!results/ab_agentes.json
+docs/index.html
+docs/.nojekyll

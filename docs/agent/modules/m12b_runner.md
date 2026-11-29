@@ -102,3 +102,6 @@ Genera `results/summary.md` con esas tablas y una gráfica (tokens promedio de c
 - `results/meta.json` registra si la corrida fue `--fake`. En ese caso el reporte oculta la exactitud (las respuestas son simuladas) y la gráfica usa la cobertura.
 - `data/oracle/` trae los hechos correctos de los escenarios dev. La simulación de sesión se repite para `c3` y `c3oracle` (`c3oracle_sesion_full` y `c3oracle_sesion_incr`).
 - Comando recomendado sin API: `python -m eval.run --split dev --fake --configs c0 c1full c1trunc c2 c3 c3oracle`.
+
+## Cambios v2.2: página pública
+`python -m eval.site [--results results] [--ab results/ab_agentes.json] [--out docs/index.html]` genera un HTML autocontenido (sin dependencias, gráficas SVG, modo oscuro, tooltips) con: cifras resumen, cobertura y tokens por configuración, tokens por sesión, mediciones A/B con agentes reales y limitaciones. En modo `--fake` oculta `c3` (no extrae hechos). `results/ab_agentes.json` es una lista de `{agente, variante, llamadas, tokens_entrada, tokens_salida, correcta, nota}`. Es una salida generada: en `main` está en `.gitignore`. Se publica en la rama independiente `benchmark` (solo `index.html`, `.nojekyll` y el resumen de `results/`), que puede servirse con GitHub Pages.

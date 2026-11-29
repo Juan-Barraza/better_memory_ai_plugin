@@ -35,9 +35,47 @@ def cmd_recall(a, s) -> int:
 def cmd_checkpoint(a, s) -> int:
     from .mcp_server import _summary
     cp = Checkpoint(objetivo=a.objetivo, paso_actual=a.paso, decisiones=a.decision or [],
-                    pendientes=a.pendiente or [], resueltos=a.resuelto or [], reglas=a.regla or [])
+                    pendientes=a.pendiente or [], resueltos=a.resuelto or [], reglas=a.regla or [],
+                    recetas=a.receta or [])
     print(_summary(_svc(s).checkpoint(cp, now(), session_id='cli')))
     return 0
+
+
+PROFILES = {
+    # Reglas ancladas: se inyectan una vez por sesión (modo incremental) y recortan tokens de SALIDA,
+    # que son los más caros. Cuestan unos 60 tokens de entrada por sesión.
+    'ahorro': [
+        'Responde con cambios puntuales (diffs o fragmentos); no reescribas archivos completos ni repitas código '
+        'sin cambios.',
+        'Explicaciones breves, de máximo tres líneas, salvo que el usuario pida detalle.',
+        'Antes de explorar el repositorio, usa las recetas y decisiones de la memoria para ubicarte.',
+    ],
+}
+
+
+def cmd_perfil(a, s) -> int:
+    from .mcp_server import _summary
+    rules = PROFILES[a.nombre]
+    svc = _svc(s)
+    if a.quitar:
+        keys = [f'm{r.id}' for r in svc.store.all() if r.attribute == 'regla' and r.valid_until is None
+                and r.value in rules]
+        for k in keys:
+            svc.forget(int(k[1:]), now())
+        print(f'perfil {a.nombre} quitado ({len(keys)} reglas cerradas)')
+        return 0
+    print(f'perfil {a.nombre}: ' + _summary(svc.checkpoint(Checkpoint(reglas=rules), now(), session_id='cli')))
+    for r in rules:
+        print(f'  🔒 {r}')
+    return 0
+
+
+def cmd_update(a, s) -> int:
+    from .update import update
+    code, msgs = update(check_only=a.check)
+    for m in msgs:
+        print(m)
+    return code
 
 
 def cmd_forget(a, s) -> int:
@@ -157,6 +195,7 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument('--pendiente', action='append')
     x.add_argument('--resuelto', action='append')
     x.add_argument('--regla', action='append', help='restricción crítica (queda anclada)')
+    x.add_argument('--receta', action='append', help="'tema: cómo se hace' (p. ej. 'pruebas: python -m pytest')")
     x.set_defaults(fn=cmd_checkpoint)
     x = sub.add_parser('forget', help='cierra registros por clave (m12); conserva la historia')
     x.add_argument('keys', nargs='+')
@@ -171,7 +210,7 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument('--fecha', default='')
     x.set_defaults(fn=cmd_inspect)
     x = sub.add_parser('hook', help='evento de hook (JSON por stdin)')
-    x.add_argument('event', choices=['session-start', 'user-prompt', 'stop', 'pre-invocation'])
+    x.add_argument('event', choices=['session-start', 'user-prompt', 'stop', 'pre-invocation', 'pre-compact'])
     x.add_argument('--agent', default='')
     x.add_argument('--no-cwd', action='store_true', help='ignorar el cwd del JSON')
     x.set_defaults(fn=cmd_hook)
@@ -183,6 +222,13 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument('--global', dest='global_config', action='store_true',
                    help='antigravity: además escribe ~/.gemini/config/mcp_config.json')
     x.set_defaults(fn=cmd_install)
+    x = sub.add_parser('perfil', help='aplica reglas predefinidas (ahorro: respuestas compactas)')
+    x.add_argument('nombre', choices=sorted(PROFILES))
+    x.add_argument('--quitar', action='store_true')
+    x.set_defaults(fn=cmd_perfil)
+    x = sub.add_parser('update', help='actualiza sin cerrar los agentes (instalación editable desde git)')
+    x.add_argument('--check', action='store_true', help='solo dice si hay versión nueva')
+    x.set_defaults(fn=cmd_update)
     x = sub.add_parser('reset', help='vacía la memoria del proyecto')
     x.add_argument('--yes', action='store_true')
     x.set_defaults(fn=cmd_reset)

@@ -1,5 +1,18 @@
 # Cambios a las especificaciones (antes de empezar a programar)
 
+## v2.2 (2026-11-29): OpenCode, actualizar sin cerrar agentes, ahorro de tokens y página pública
+| Hallazgo o pedido | Cambio | Dónde |
+|---|---|---|
+| OpenCode nunca conectó por MCP (usaba la CLI por la terminal). Su log: sondea con el protocolo 2026-07-28 y luego manda `initialize` en la misma conexión, que el SDK `mcp` 2.x rechaza | `install --agent opencode` escribe `"protocol": "legacy"`. Verificado: el servidor acepta el handshake clásico (initialize, 5 herramientas, tools/call) | m20 |
+| `pip install --upgrade` falla con los agentes abiertos: `agent-memory.exe` queda bloqueado (medido: tampoco se puede renombrar) | Instalación editable desde un clon y `agent-memory update` (git pull, sin tocar el .exe). `memory_inspect` avisa si el servidor corre una versión más vieja que la instalada. `python -m agent_memory` disponible | m18 |
+| La regla guardada como decisión (`decision_regla…`) por versiones anteriores no quedaba anclada | Migración automática al abrir la base: pasa a regla anclada (una sola vez) | m15 |
+| Ahorro de salida | `agent-memory perfil ahorro`: 3 reglas ancladas de respuesta compacta (se inyectan una vez por sesión) | m18 |
+| Ahorro de historial | Aviso «la conversación ronda N mil tokens y el hilo está guardado; limpiar la sesión no pierde el contexto» (una vez por umbral de `LONG_SESSION_TOKENS`) y hook `PreCompact` en Claude Code con instrucciones para no resumir lo que ya está en la memoria | m18, m19 |
+| Ahorro de exploración | Recetas (`'tema: cómo se hace'`) en el checkpoint: hechos procedurales que llegan al inicio de cada sesión | m15, m17 |
+| Mostrar resultados al público | `python -m eval.site` genera `docs/index.html` solo desde `results/` y `results/ab_agentes.json`; se publica en la rama `benchmark` (en `main` es una salida ignorada) | m12b |
+
+Versión 0.3.0. Pruebas: 135 en verde, humo de 9 pasos y validador de Claude Code.
+
 ## v2.1 (2026-11-29): correcciones tras probar con agentes reales
 Prueba manual con OpenCode (modelo gratuito) y Antigravity sobre un proyecto nuevo (`gastos-cli`).
 
@@ -96,3 +109,5 @@ Aprobados por el líder. Avisar a A, B y C antes de las 10:40.
 
 ## Pendiente de verificar con la API real (m14)
 - Que `thinking={'type': 'disabled'}` y `tool_choice` forzado sean aceptados por `claude-haiku-5-5` con la versión de SDK instalada.
+
+

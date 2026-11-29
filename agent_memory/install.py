@@ -10,7 +10,9 @@ AGENTS = ('claude-code', 'codex', 'opencode', 'antigravity')
 START, END = '<!-- agent-memory:start -->', '<!-- agent-memory:end -->'
 
 CODEX_TABLE = '[mcp_servers.agent-memory]\ncommand = "agent-memory"\nargs = ["mcp", "--agent", "codex"]\n'
-OPENCODE_ENTRY = {'type': 'local', 'command': ['agent-memory', 'mcp', '--agent', 'opencode']}
+# "protocol": "legacy": OpenCode sondea primero con el protocolo 2026-07-28 y luego intenta el
+# `initialize` clásico en la misma conexión, que el SDK rechaza (visto en su log). Así va directo al clásico.
+OPENCODE_ENTRY = {'type': 'local', 'command': ['agent-memory', 'mcp', '--agent', 'opencode'], 'protocol': 'legacy'}
 ANTIGRAVITY_ENTRY = {'command': 'agent-memory', 'args': ['mcp', '--agent', 'antigravity']}
 ANTIGRAVITY_HOOKS = {'agent-memory': {'PreInvocation': [
     {'type': 'command', 'command': 'agent-memory hook pre-invocation --agent antigravity', 'timeout': 10}]}}

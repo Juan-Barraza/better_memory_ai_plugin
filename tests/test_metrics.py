@@ -82,3 +82,19 @@ def test_oracle_session_tokens(tmp_path):
     srows = list(csv.DictReader(open(out / 'session_tokens.csv', encoding='utf-8')))
     assert {'c3oracle_sesion_incr', 'c3oracle_sesion_full'} <= {r['config'] for r in srows}
     assert json.loads((out / 'meta.json').read_text(encoding='utf-8'))['fake'] is True
+
+
+def test_public_site(tmp_path):
+    from eval.site import main as site_main
+    res = tmp_path / 'res'
+    assert run_main(['--split', 'dev', '--fake', '--configs', 'c1full', 'c2', 'c3', 'c3oracle', '--limit', '2',
+                     '--out', str(res)]) == 0
+    out = tmp_path / 'site' / 'index.html'
+    ab = tmp_path / 'ab.json'
+    ab.write_text(json.dumps([{'agente': 'OpenCode', 'variante': 'con memoria', 'llamadas': 1,
+                               'tokens_entrada': 1200, 'tokens_salida': 300, 'correcta': True}]), encoding='utf-8')
+    assert site_main(['--results', str(res), '--ab', str(ab), '--out', str(out)]) == 0
+    page = out.read_text(encoding='utf-8')
+    assert '<svg' in page and 'agent-memory' in page and 'OpenCode' in page and '1.200' in page
+    assert 'agent-memory (extractor real)' not in page        # en modo --fake c3 no representa al sistema
+    assert (out.parent / '.nojekyll').exists()

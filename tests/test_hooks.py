@@ -88,3 +88,23 @@ def test_pre_invocation_injects_thread_once(tmp_path):
     svc.checkpoint(Checkpoint(paso_actual='probar reembolsos'), T)
     out = handle_hook('pre-invocation', {**p, 'invocationNum': 3}, s, T, svc)
     assert 'paso: probar reembolsos' in out and 'objetivo' not in out
+
+
+def test_pre_compact_instructions(tmp_path):
+    s, svc = setup(tmp_path)
+    out = handle_hook('pre-compact', {'session_id': 's'}, s, T, svc)
+    assert 'agent-memory' in out and 'no repitas decisiones' in out
+
+
+def test_long_session_note_once_per_level(tmp_path):
+    from memory.config import LONG_SESSION_TOKENS
+    s, svc = setup(tmp_path)
+    tr = tmp_path / 't.jsonl'
+    tr.write_bytes(b'x' * (LONG_SESSION_TOKENS * 5 + 10))
+    p = {'session_id': 's', 'prompt': 'algo nuevo sin relación', 'transcript_path': str(tr)}
+    assert 'limpiar la sesión no pierde el contexto' in handle_hook('user-prompt', p, s, T, svc)
+    assert 'limpiar la sesión' not in handle_hook('user-prompt', p, s, T, svc)       # ya avisado en este nivel
+    tr.write_bytes(b'x' * (2 * LONG_SESSION_TOKENS * 5 + 10))
+    assert 'limpiar la sesión' in handle_hook('user-prompt', p, s, T, svc)           # nuevo umbral
+    pa = {'conversationId': 'ag', 'transcriptPath': str(tr)}
+    assert 'limpiar la sesión' in handle_hook('pre-invocation', pa, s, T, svc)       # Antigravity también

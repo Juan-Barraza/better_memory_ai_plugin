@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import sys
 from datetime import datetime
+from pathlib import Path
 
-from memory.config import CHECKPOINT_NUDGE_TURNS, MAX_HOOK_CHARS
+from memory.config import CHECKPOINT_NUDGE_TURNS, LONG_SESSION_TOKENS, MAX_HOOK_CHARS
 from memory.service import MemoryService
 
 from .settings import Settings
@@ -14,6 +15,7 @@ ALIASES = {
     'prompt': ('prompt', 'user_prompt', 'input'),
     'assistant': ('last_assistant_message', 'assistant_message'),
     'source': ('source',),
+    'transcript': ('transcript_path', 'transcriptPath'),
 }
 
 
@@ -47,6 +49,35 @@ def _turns(svc: MemoryService) -> int:
     return int(svc.store.meta_get('turns_since_checkpoint', '0') or 0)
 
 
+COMPACT_INSTRUCTIONS = (
+    'Instrucciones para el resumen: no repitas decisiones, pendientes, reglas ni recetas del proyecto; '
+    'ya están guardados en agent-memory y se reinyectan después de compactar. Resume solo el trabajo en curso, '
+    'los archivos tocados y los hallazgos que todavía no se guardaron.')
+
+
+def transcript_tokens(payload: dict) -> int:
+    """Tamaño aproximado de la conversación según el archivo de transcript (bytes / 5: el JSONL infla)."""
+    path = field(payload, 'transcript')
+    try:
+        return Path(path).stat().st_size // 5 if path else 0
+    except OSError:
+        return 0
+
+
+def long_session_note(svc: MemoryService, payload: dict, sid: str) -> str:
+    """Avisa UNA vez por cada umbral cruzado que limpiar la sesión no pierde el hilo (si está guardado)."""
+    tokens = transcript_tokens(payload)
+    level = tokens // LONG_SESSION_TOKENS
+    if level < 1 or _turns(svc) >= CHECKPOINT_NUDGE_TURNS:
+        return ''
+    key = f'long_note:{sid}'
+    if int(svc.store.meta_get(key, '0') or 0) >= level:
+        return ''
+    svc.store.meta_set(key, str(level))
+    return (f'nota de memoria: la conversación ronda {tokens // 1000} mil tokens y el hilo está guardado; '
+            'limpiar la sesión no pierde el contexto.')
+
+
 def handle_hook(event: str, payload: dict, settings: Settings, now: datetime,
                 svc: MemoryService | None = None, agent: str = '') -> str:
     try:
@@ -61,7 +92,12 @@ def handle_hook(event: str, payload: dict, settings: Settings, now: datetime,
         if event == 'pre-invocation':
             # Antigravity: antes de cada llamada al modelo. No trae el prompt: se inyecta el hilo
             # y las anclas, y el modo incremental hace que solo salga lo nuevo.
-            return clip(_recall(svc, settings, '', sid, now)) if settings.auto_recall else ''
+            text = _recall(svc, settings, '', sid, now) if settings.auto_recall else ''
+            note = long_session_note(svc, payload, sid)
+            return clip('\n'.join(x for x in (text, note) if x))
+        if event == 'pre-compact':
+            # Claude Code: el texto de este hook se usa como instrucciones del resumen
+            return COMPACT_INSTRUCTIONS
         if event == 'user-prompt':
             prompt = field(payload, 'prompt')
             text = _recall(svc, settings, prompt, sid, now) if (settings.auto_recall and prompt) else ''
@@ -70,6 +106,9 @@ def handle_hook(event: str, payload: dict, settings: Settings, now: datetime,
             n = _turns(svc)
             if n >= CHECKPOINT_NUDGE_TURNS:
                 text = (text + '\n' if text else '') + f'nota de memoria: {n} turnos sin checkpoint.'
+            note = long_session_note(svc, payload, sid)
+            if note:
+                text = (text + '\n' if text else '') + note
             return clip(text)
         if event == 'stop':
             msg = field(payload, 'assistant')

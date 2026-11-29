@@ -15,7 +15,7 @@ from .packer import PackItem, episode_line, fact_line, pack, thread_line
 from .relevance import coverage_scores, tokens
 from .scoring import is_archived, recency, score, strength
 from .store import Store
-from .thread import checkpoint_to_facts
+from .thread import RECIPE_PREFIX, checkpoint_to_facts
 
 log = logging.getLogger('agent_memory')
 _EPOCH = datetime(1970, 1, 1)
@@ -39,6 +39,21 @@ class MemoryService:
         self.store = Store(db_path)
         self._llm = llm
         self._extractor = extractor
+        self._migrate()
+
+    # --- migraciones de datos guardados por versiones anteriores ------------------------
+    def _migrate(self) -> None:
+        """v2.1: decisiones del hilo con tema «regla…» pasan a reglas ancladas (subject 'proyecto')."""
+        if self.store.meta_get('migration_rules_v1'):
+            return
+        from .thread import rule_fact
+        for rec in self.store.all():
+            if (rec.subject == THREAD_SUBJECT and rec.valid_until is None
+                    and rec.attribute.startswith('decision_regla')):
+                # la regla ocupa toda la historia de la decisión: el registro viejo queda cerrado desde su inicio
+                self.store.close(rec.id, rec.valid_from)
+                self.store.add(rule_fact(rec.value), rec.valid_from, f'migracion:{rec.id}')
+        self.store.meta_set('migration_rules_v1', '1')
 
     # --- extractor perezoso (el modo host no necesita API) ---------------------------
     @property
@@ -235,7 +250,9 @@ class MemoryService:
             info[key] = {'r': None, 'score': prio}
 
         rel = coverage_scores(query, {r.id: _index_text(r) for r in facts})
-        cands = [r for r in facts if r.pinned or rel.get(r.id, 0.0) >= MIN_REL]
+        starting = not norm(query)        # inicio de sesión: además del hilo y las anclas, las recetas
+        cands = [r for r in facts if r.pinned or rel.get(r.id, 0.0) >= MIN_REL
+                 or (starting and r.attribute.startswith(RECIPE_PREFIX))]
         cand_ids = {r.id for r in cands}
         for r in facts:
             if r.id not in cand_ids:

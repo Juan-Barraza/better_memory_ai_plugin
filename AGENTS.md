@@ -43,6 +43,8 @@ Packer con presupuesto de tokens y una inyección incremental que no repite lo y
 - Servidor MCP: `agent-memory mcp`
 - Validar escenarios: `python -m eval.validate data/scenarios`
 - Benchmark de desarrollo: `python -m eval.run --split dev --budgets 150 400`
+- Benchmark sin API: `python -m eval.run --split dev --fake --configs c0 c1full c1trunc c2 c3 c3oracle`
+- Página pública: `python -m eval.site` (escribe `docs/index.html`)
 
 ## Mapa de tareas
 | Tarea | Archivos que crea | Dueño |

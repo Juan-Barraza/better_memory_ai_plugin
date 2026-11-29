@@ -53,3 +53,7 @@ En una prueba con OpenCode el modelo guardó decisiones sin tema, mezcló inglé
 - `tema_slug`: alias de temas frecuentes a un nombre canónico en español (`storage`, `database`, `db` → `almacenamiento`; `tests` → `pruebas`; etc.). Así «storage: JSON» y luego «almacenamiento: SQLite» reemplazan la misma ranura.
 - `MemoryService.checkpoint` ata una decisión SIN tema a una decisión vigente con tema: (1) si el texto contiene todas las palabras del tema (gana el tema más específico); (2) si no, si la cobertura con «tema + valor» es al menos `TOPIC_MATCH` (0.5). Si nada coincide, queda como `decision` multi.
 - Pruebas: reglas ancladas (incluida la forma «Regla crítica: …»), alias entre idiomas con REPLACE y decisión sin tema atada a su tema.
+
+## Cambios v2.2
+- `Checkpoint.recetas`: `'tema: cómo se hace'` → hecho `subject='proyecto'`, `attribute='receta_<tema>'` (alias de tema como en decisiones), `single`, `procedural`, importancia 7. En un recall con consulta vacía (inicio de sesión) las recetas entran como candidatas aunque no haya relevancia; con consulta, solo si son relevantes.
+- Migración al abrir la base (`MemoryService._migrate`, marca `meta.migration_rules_v1`): las decisiones vigentes del hilo con atributo `decision_regla…` se cierran desde su inicio y se convierten en reglas ancladas.

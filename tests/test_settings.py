@@ -48,3 +48,23 @@ def test_missing_fixed_project_is_ignored(tmp_path):
     s = load_settings(cwd=tmp_path, env={'AGENT_MEMORY_PROJECT': str(tmp_path / 'no-existe'),
                                           'AGENT_MEMORY_HOME': str(tmp_path)})
     assert s.project_root == tmp_path.resolve()
+
+
+def test_update_without_editable_explains(monkeypatch):
+    import agent_memory.update as up
+    monkeypatch.setattr(up, 'source_root', lambda: None)
+    code, msgs = up.update()
+    assert code == 1 and any('git clone' in m for m in msgs)
+
+
+def test_perfil_ahorro_cli(tmp_path, monkeypatch, capsys):
+    from agent_memory.cli import main
+    monkeypatch.setenv('AGENT_MEMORY_DB', str(tmp_path / 'm.db'))
+    assert main(['perfil', 'ahorro']) == 0
+    assert main(['perfil', 'ahorro']) == 0                        # idempotente: refuerza, no duplica
+    from memory.service import MemoryService
+    rules = [r for r in MemoryService(tmp_path / 'm.db').store.all() if r.attribute == 'regla' and r.valid_until is None]
+    assert len(rules) == 3 and all(r.pinned for r in rules)
+    assert main(['perfil', 'ahorro', '--quitar']) == 0
+    assert not [r for r in MemoryService(tmp_path / 'm.db').store.all()
+                if r.attribute == 'regla' and r.valid_until is None]

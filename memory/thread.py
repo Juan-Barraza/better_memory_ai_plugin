@@ -51,8 +51,27 @@ def rule_fact(text: str) -> Fact:
                  type='procedural')
 
 
+RECIPE_PREFIX = 'receta_'
+RECIPE_IMPORTANCE = 7
+
+
+def recipe_fact(text: str) -> Fact | None:
+    """'pruebas: python -m pytest -q' -> hecho procedural reutilizable (una ranura por tema)."""
+    tema, sep, como = text.partition(':')
+    tema, como = tema.strip(), como.strip()
+    if not (sep and tema and como and slug(tema)):
+        return None
+    t = tema_slug(tema)
+    return _fact(f'{RECIPE_PREFIX}{t}', como, f'Receta {t.replace("_", " ")}: {como}', 'single', RECIPE_IMPORTANCE,
+                 subject=RULE_SUBJECT, type='procedural')
+
+
 def checkpoint_to_facts(cp: Checkpoint) -> list[Fact]:
     facts: list[Fact] = []
+    for raw in cp.recetas or []:
+        r = recipe_fact(_clean(raw))
+        if r:
+            facts.append(r)
     objetivo = _clean(cp.objetivo)
     if objetivo:
         facts.append(_fact('objetivo', objetivo, f'Objetivo: {objetivo}', 'single', 7))

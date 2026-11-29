@@ -31,7 +31,7 @@ def test_user_config_schema():
 
 def test_hooks_exec_form():
     hooks = load('adapters/claude-code/hooks/hooks.json')['hooks']
-    assert set(hooks) == {'SessionStart', 'UserPromptSubmit', 'Stop'}
+    assert set(hooks) == {'SessionStart', 'UserPromptSubmit', 'PreCompact', 'Stop'}
     for groups in hooks.values():
         for g in groups:
             for h in g['hooks']:
@@ -68,3 +68,8 @@ def test_skills_frontmatter():
     for name in ('memory', 'inspect'):
         text = (AD / 'claude-code' / 'skills' / name / 'SKILL.md').read_text(encoding='utf-8')
         assert text.startswith('---\n') and f'name: {name}' in text and 'description:' in text
+
+
+def test_opencode_uses_legacy_protocol():
+    # OpenCode rechaza la conexión si sondea con 2026-07-28 y luego manda initialize (visto en su log)
+    assert load('adapters/opencode/opencode.json')['mcp']['agent-memory']['protocol'] == 'legacy'
