@@ -107,3 +107,12 @@ Alias de campos, para aceptar los JSON de distintos agentes:
 ## Cambios v0.3.1
 - El aviso de sesión larga cuenta **turnos** (prompts del usuario desde el inicio o la última compactación de la sesión, `meta.session_turns:<sesión>`), con umbral `LONG_SESSION_TURNS` (40). El tamaño del transcript no sirve: incluye imágenes e historia anterior a cada compactación (en una sesión real estimó 2,4 millones de tokens). Antigravity ya no recibe este aviso (su hook no trae el prompt).
 - `install --equipo` y `doctor` informan si los archivos están ignorados localmente.
+
+## Cambios v0.3.2: `update` en caliente para instalaciones normales
+- Antes `update` solo servía con instalación editable desde un clon. Ahora, con instalación normal (pip): `pip install --no-deps --target <temporal> <fuente>` (no toca `agent-memory.exe`) y `sync_packages` copia `agent_memory/`, `memory/` y `eval/` sobre los instalados, borrando módulos que ya no existen. La caché `__pycache__` y el ejecutable no se tocan. Fuente por defecto: `https://github.com/Juan-Barraza/better_memory_ai_plugin/archive/refs/heads/main.zip` (no requiere git); `--from` acepta otra URL, `git+URL` o una carpeta.
+- `installed_root()` busca la instalación con `importlib.metadata` y descarta la copia desde la que corre el actualizador (el arranque desde una carpeta temporal).
+- Compara los `Requires-Dist` de la versión nueva y la instalada: si cambian, avisa que hace falta `pip` con los agentes cerrados.
+- No modifica los metadatos de pip: `pip show` puede mostrar la versión anterior; `agent-memory --version` muestra la del código.
+- Con instalación editable desde un clon sigue haciendo `git pull`.
+- Probado con el `.exe` en uso por un proceso vivo: 0.3.1 → 0.3.2 (27 archivos), el mismo `.exe` reporta la versión nueva y el proceso siguió vivo.
+- Los hooks aceptan JSON con BOM (PowerShell lo antepone al redirigir texto).

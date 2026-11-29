@@ -72,7 +72,7 @@ def cmd_perfil(a, s) -> int:
 
 def cmd_update(a, s) -> int:
     from .update import update
-    code, msgs = update(check_only=a.check)
+    code, msgs = update(check_only=a.check, source=a.source)
     for m in msgs:
         print(m)
     return code
@@ -104,7 +104,7 @@ def cmd_inspect(a, s) -> int:
 def cmd_hook(a, s) -> int:
     from .hooks import handle_hook
     try:
-        raw = sys.stdin.buffer.read().decode('utf-8', 'replace')
+        raw = sys.stdin.buffer.read().decode('utf-8-sig', 'replace')   # PowerShell antepone un BOM
         payload = json.loads(raw) if raw.strip() else {}
         if not isinstance(payload, dict):
             payload = {}
@@ -185,6 +185,8 @@ def cmd_reset(a, s) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog='agent-memory', description='Memoria local para agentes de IA.')
+    from . import __version__
+    p.add_argument('--version', action='version', version=f'agent-memory {__version__}')
     sub = p.add_subparsers(dest='cmd', required=True)
     x = sub.add_parser('mcp', help='servidor MCP por stdio')
     x.add_argument('--agent', default='')
@@ -234,8 +236,10 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument('nombre', choices=sorted(PROFILES))
     x.add_argument('--quitar', action='store_true')
     x.set_defaults(fn=cmd_perfil)
-    x = sub.add_parser('update', help='actualiza sin cerrar los agentes (instalación editable desde git)')
+    x = sub.add_parser('update', help='actualiza desde GitHub sin cerrar los agentes ni detener procesos')
     x.add_argument('--check', action='store_true', help='solo dice si hay versión nueva')
+    x.add_argument('--from', dest='source', default=None,
+                   help='fuente para pip (URL .zip, git+URL o carpeta); por defecto la rama main del repositorio')
     x.set_defaults(fn=cmd_update)
     x = sub.add_parser('reset', help='vacía la memoria del proyecto')
     x.add_argument('--yes', action='store_true')

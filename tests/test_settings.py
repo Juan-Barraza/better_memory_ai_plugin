@@ -50,11 +50,13 @@ def test_missing_fixed_project_is_ignored(tmp_path):
     assert s.project_root == tmp_path.resolve()
 
 
-def test_update_without_editable_explains(monkeypatch):
+def test_update_routes_to_hot_update_when_not_editable(monkeypatch):
     import agent_memory.update as up
-    monkeypatch.setattr(up, 'source_root', lambda: None)
-    code, msgs = up.update()
-    assert code == 1 and any('git clone' in m for m in msgs)
+    monkeypatch.setattr(up, 'is_editable', lambda: False)
+    calls = []
+    monkeypatch.setattr(up, 'hot_update', lambda source, check_only: calls.append((source, check_only)) or (0, ['ok']))
+    assert up.update(check_only=True) == (0, ['ok'])
+    assert calls == [(up.DEFAULT_SOURCE, True)]
 
 
 def test_perfil_ahorro_cli(tmp_path, monkeypatch, capsys):
