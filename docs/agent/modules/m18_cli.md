@@ -103,3 +103,7 @@ Alias de campos, para aceptar los JSON de distintos agentes:
 - `checkpoint --receta 'tema: cómo'` (repetible).
 - Hook `pre-compact`: devuelve instrucciones para el resumen (no repetir lo que ya está en la memoria).
 - Aviso de sesión larga en `user-prompt` y `pre-invocation`: tamaño del transcript (`transcript_path`/`transcriptPath`, bytes / 5) por encima de `LONG_SESSION_TOKENS` (60000) y con el hilo guardado (menos de `CHECKPOINT_NUDGE_TURNS` turnos sin checkpoint). Una vez por umbral y sesión (`meta.long_note:<sesión>`).
+
+## Cambios v0.3.1
+- El aviso de sesión larga cuenta **turnos** (prompts del usuario desde el inicio o la última compactación de la sesión, `meta.session_turns:<sesión>`), con umbral `LONG_SESSION_TURNS` (40). El tamaño del transcript no sirve: incluye imágenes e historia anterior a cada compactación (en una sesión real estimó 2,4 millones de tokens). Antigravity ya no recibe este aviso (su hook no trae el prompt).
+- `install --equipo` y `doctor` informan si los archivos están ignorados localmente.

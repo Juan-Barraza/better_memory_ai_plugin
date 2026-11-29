@@ -5,7 +5,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from memory.config import CHECKPOINT_NUDGE_TURNS, LONG_SESSION_TOKENS, MAX_HOOK_CHARS
+from memory.config import CHECKPOINT_NUDGE_TURNS, LONG_SESSION_TURNS, MAX_HOOK_CHARS
 from memory.service import MemoryService
 
 from .settings import Settings
@@ -55,26 +55,37 @@ COMPACT_INSTRUCTIONS = (
     'los archivos tocados y los hallazgos que todavía no se guardaron.')
 
 
-def transcript_tokens(payload: dict) -> int:
-    """Tamaño aproximado de la conversación según el archivo de transcript (bytes / 5: el JSONL infla)."""
-    path = field(payload, 'transcript')
-    try:
-        return Path(path).stat().st_size // 5 if path else 0
-    except OSError:
-        return 0
+def session_turns(svc: MemoryService, sid: str) -> int:
+    return int(svc.store.meta_get(f'session_turns:{sid}', '0') or 0)
 
 
-def long_session_note(svc: MemoryService, payload: dict, sid: str) -> str:
-    """Avisa UNA vez por cada umbral cruzado que limpiar la sesión no pierde el hilo (si está guardado)."""
-    tokens = transcript_tokens(payload)
-    level = tokens // LONG_SESSION_TOKENS
+def count_turn(svc: MemoryService, sid: str) -> int:
+    n = session_turns(svc, sid) + 1
+    svc.store.meta_set(f'session_turns:{sid}', str(n))
+    return n
+
+
+def reset_turns(svc: MemoryService, sid: str) -> None:
+    svc.store.meta_set(f'session_turns:{sid}', '0')
+    svc.store.meta_set(f'long_note:{sid}', '0')
+
+
+def long_session_note(svc: MemoryService, sid: str) -> str:
+    """Avisa UNA vez por cada umbral de turnos que limpiar la sesión no pierde el hilo (si está guardado).
+
+    Se cuentan los prompts del usuario desde el inicio o la última compactación de la sesión. El
+    tamaño del transcript no sirve: incluye imágenes y la historia anterior a cada compactación
+    (en una sesión real estimó 2,4 millones de tokens).
+    """
+    turns = session_turns(svc, sid)
+    level = turns // LONG_SESSION_TURNS
     if level < 1 or _turns(svc) >= CHECKPOINT_NUDGE_TURNS:
         return ''
     key = f'long_note:{sid}'
     if int(svc.store.meta_get(key, '0') or 0) >= level:
         return ''
     svc.store.meta_set(key, str(level))
-    return (f'nota de memoria: la conversación ronda {tokens // 1000} mil tokens y el hilo está guardado; '
+    return (f'nota de memoria: esta conversación ya lleva {turns} turnos y el hilo está guardado; '
             'limpiar la sesión no pierde el contexto.')
 
 
@@ -88,13 +99,12 @@ def handle_hook(event: str, payload: dict, settings: Settings, now: datetime,
         if event == 'session-start':
             if field(payload, 'source') in ('compact', 'clear'):
                 svc.reset_session(sid)
+                reset_turns(svc, sid)
             return clip(_recall(svc, settings, '', sid, now))
         if event == 'pre-invocation':
             # Antigravity: antes de cada llamada al modelo. No trae el prompt: se inyecta el hilo
             # y las anclas, y el modo incremental hace que solo salga lo nuevo.
-            text = _recall(svc, settings, '', sid, now) if settings.auto_recall else ''
-            note = long_session_note(svc, payload, sid)
-            return clip('\n'.join(x for x in (text, note) if x))
+            return clip(_recall(svc, settings, '', sid, now)) if settings.auto_recall else ''
         if event == 'pre-compact':
             # Claude Code: el texto de este hook se usa como instrucciones del resumen
             return COMPACT_INSTRUCTIONS
@@ -103,10 +113,11 @@ def handle_hook(event: str, payload: dict, settings: Settings, now: datetime,
             text = _recall(svc, settings, prompt, sid, now) if (settings.auto_recall and prompt) else ''
             if settings.episodes and prompt:
                 svc.ingest('user', prompt, now, session_id=sid, agent=agent)   # después del recall
+            count_turn(svc, sid)
             n = _turns(svc)
             if n >= CHECKPOINT_NUDGE_TURNS:
                 text = (text + '\n' if text else '') + f'nota de memoria: {n} turnos sin checkpoint.'
-            note = long_session_note(svc, payload, sid)
+            note = long_session_note(svc, sid)
             if note:
                 text = (text + '\n' if text else '') + note
             return clip(text)

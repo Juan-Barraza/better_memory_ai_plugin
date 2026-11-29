@@ -96,15 +96,20 @@ def test_pre_compact_instructions(tmp_path):
     assert 'agent-memory' in out and 'no repitas decisiones' in out
 
 
-def test_long_session_note_once_per_level(tmp_path):
-    from memory.config import LONG_SESSION_TOKENS
+def test_long_session_note_by_turns(tmp_path):
+    from memory.config import LONG_SESSION_TURNS
     s, svc = setup(tmp_path)
-    tr = tmp_path / 't.jsonl'
-    tr.write_bytes(b'x' * (LONG_SESSION_TOKENS * 5 + 10))
-    p = {'session_id': 's', 'prompt': 'algo nuevo sin relación', 'transcript_path': str(tr)}
-    assert 'limpiar la sesión no pierde el contexto' in handle_hook('user-prompt', p, s, T, svc)
-    assert 'limpiar la sesión' not in handle_hook('user-prompt', p, s, T, svc)       # ya avisado en este nivel
-    tr.write_bytes(b'x' * (2 * LONG_SESSION_TOKENS * 5 + 10))
-    assert 'limpiar la sesión' in handle_hook('user-prompt', p, s, T, svc)           # nuevo umbral
-    pa = {'conversationId': 'ag', 'transcriptPath': str(tr)}
-    assert 'limpiar la sesión' in handle_hook('pre-invocation', pa, s, T, svc)       # Antigravity también
+    huge = tmp_path / 't.jsonl'
+    huge.write_bytes(b'x' * 50_000_000)                        # el tamaño del transcript ya no cuenta
+    outs = []
+    for i in range(LONG_SESSION_TURNS):
+        svc.store.meta_set('turns_since_checkpoint', '0')       # hilo guardado
+        outs.append(handle_hook('user-prompt', {'session_id': 's', 'prompt': f'mensaje {i} sin relación',
+                                                'transcript_path': str(huge)}, s, T, svc))
+    assert not any('limpiar la sesión' in o for o in outs[:-1])
+    assert f'ya lleva {LONG_SESSION_TURNS} turnos' in outs[-1]
+    svc.store.meta_set('turns_since_checkpoint', '0')
+    assert 'limpiar la sesión' not in handle_hook('user-prompt', {'session_id': 's', 'prompt': 'otro más'}, s, T, svc)
+    handle_hook('session-start', {'session_id': 's', 'source': 'compact'}, s, T, svc)   # compactar reinicia
+    from agent_memory.hooks import session_turns
+    assert session_turns(svc, 's') == 0

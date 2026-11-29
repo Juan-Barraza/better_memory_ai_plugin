@@ -26,7 +26,7 @@ MAX_CANDIDATES = 50
 MAX_EPISODES = 3
 MAX_EPISODE_CHARS = 400
 CHECKPOINT_NUDGE_TURNS = 8
-LONG_SESSION_TOKENS = 60000      # conversación «larga»: se avisa que limpiar la sesión no pierde el hilo
+LONG_SESSION_TURNS = 40         # prompts desde la última compactación: se avisa que limpiar la sesión no pierde el hilo
 MAX_HOOK_CHARS = 9000
 
 THREAD_ATTRS = {'objetivo': 'single', 'paso_actual': 'single', 'decision': 'multi', 'pendiente': 'multi'}
