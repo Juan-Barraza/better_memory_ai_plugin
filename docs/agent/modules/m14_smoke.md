@@ -12,7 +12,7 @@ Archivos: `scripts/smoke.py`
 2. `agent-memory checkpoint --objetivo "migrar pagos a v2" --pendiente "probar reembolsos" --decision "timeouts: 10 s"` y luego `--decision "timeouts: 30 s"`.
 3. `agent-memory recall ""` contiene `objetivo: migrar pagos a v2` y `antes: 10 s`.
 4. Hook simulado: `{"session_id":"s1","prompt":"¿qué timeout usamos?"}` por stdin a `agent-memory hook user-prompt` devuelve el contexto. Repetirlo devuelve vacío (incremental). `session-start` con `source: "compact"` lo vuelve a traer.
-5. Servidor MCP: arrancar `agent-memory mcp` como subproceso, hacer el `initialize` y `tools/list` del protocolo con el cliente del SDK `mcp`, y verificar que aparecen las 4 herramientas. Llamar a `memory_recall` con `query=""`.
+5. Servidor MCP: arrancar `agent-memory mcp` como subproceso, hacer el `initialize` y `tools/list` del protocolo con el cliente del SDK `mcp`, y verificar que aparecen las 5 herramientas (v2.1). Llamar a `memory_recall` con `query=""`.
 6. Dos procesos a la vez (el servidor MCP del paso 5 y un hook del paso 4) sobre la misma base: sin `database is locked`.
 
 ## Pasos con `--api`

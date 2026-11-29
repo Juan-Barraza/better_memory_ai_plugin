@@ -59,3 +59,7 @@ Todos los registros de `memories` con `capa`, un estado derivado (`vigente`, `re
 
 ## Aceptación
 `pytest -q tests/test_recall.py` en verde, y luego `pytest -q` completo.
+
+## Cambios v2.1
+- **Episodios superados:** un episodio que contiene (por palabras completas) un valor ya cerrado antes de `at_time`, y que no sigue vigente en otro registro, no se inyecta (`explain` lo marca `superseded`). La historia ya llega como `antes:` en HECHOS o HILO. Sin esta regla, la capa de episodios devolvía «Vivo en Bogotá» después de la mudanza (lo detectó la métrica de cobertura del contexto de m12b).
+- `forget(memory_id, at_time)` se expone por CLI y MCP con claves `m<id>` (`parse_key`).

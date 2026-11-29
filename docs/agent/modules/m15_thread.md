@@ -45,3 +45,11 @@ Todos con `subject='hilo'`, `type='semantic'`, `evidence=''`, `keywords` = palab
 
 ## Aceptación
 `pytest -q tests/test_thread.py` en verde.
+
+## Cambios v2.1 (tras la prueba con modelos reales)
+En una prueba con OpenCode el modelo guardó decisiones sin tema, mezcló inglés y español y puso una regla como decisión. Defensas del lado del servidor:
+- `Checkpoint.reglas`: cada regla se guarda como hecho `subject='proyecto'`, `attribute='regla'`, `multi`, `procedural`, importancia 9 (anclada: nunca decae y siempre se inyecta).
+- Una decisión `'Regla …: texto'` (tema que empieza por «regla») se convierte en regla.
+- `tema_slug`: alias de temas frecuentes a un nombre canónico en español (`storage`, `database`, `db` → `almacenamiento`; `tests` → `pruebas`; etc.). Así «storage: JSON» y luego «almacenamiento: SQLite» reemplazan la misma ranura.
+- `MemoryService.checkpoint` ata una decisión SIN tema a una decisión vigente con tema: (1) si el texto contiene todas las palabras del tema (gana el tema más específico); (2) si no, si la cobertura con «tema + valor» es al menos `TOPIC_MATCH` (0.5). Si nada coincide, queda como `decision` multi.
+- Pruebas: reglas ancladas (incluida la forma «Regla crítica: …»), alias entre idiomas con REPLACE y decisión sin tema atada a su tema.

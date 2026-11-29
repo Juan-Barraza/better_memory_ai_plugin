@@ -12,13 +12,22 @@ from .episodes import clean_episode
 from .extractor import validate_facts
 from .models import Checkpoint, Fact, MemoryRecord, RecallResult, WriteEvent
 from .packer import PackItem, episode_line, fact_line, pack, thread_line
-from .relevance import coverage_scores
+from .relevance import coverage_scores, tokens
 from .scoring import is_archived, recency, score, strength
 from .store import Store
 from .thread import checkpoint_to_facts
 
 log = logging.getLogger('agent_memory')
 _EPOCH = datetime(1970, 1, 1)
+TOPIC_MATCH = 0.5      # cobertura mínima para atar una decisión sin tema a un tema existente
+
+
+def parse_key(key) -> int | None:
+    """'m12', 'M12' o '12' -> 12. Los episodios ('e3') no se pueden olvidar por clave."""
+    k = str(key).strip().lower()
+    if k.startswith('m'):
+        k = k[1:]
+    return int(k) if k.isdigit() else None
 
 
 def _index_text(rec: MemoryRecord) -> str:
@@ -126,7 +135,33 @@ class MemoryService:
         facts = checkpoint_to_facts(cp)
         if not facts:
             return []
+        facts = [self._attach_topic(f, session_time) for f in facts]
         return self._apply(facts, session_time, f'host:checkpoint:{session_id}')
+
+    def _attach_topic(self, f: Fact, t: datetime) -> Fact:
+        """Una decisión sin tema que se parece a una decisión con tema vigente la reemplaza."""
+        if f.subject != THREAD_SUBJECT or f.attribute != 'decision':
+            return f
+        topics = [r for r in self.store.valid_at(t)
+                  if r.subject == THREAD_SUBJECT and r.attribute.startswith('decision_')]
+        if not topics:
+            return f
+        words = set(tokens(f.value))
+        # 1) la decisión nombra el tema («cambiar el almacenamiento a SQLite»): el tema más específico gana
+        named = [(len(tt), r.id, r) for r in topics
+                 if (tt := set(tokens(r.attribute[len('decision_'):].replace('_', ' ')))) and tt <= words]
+        if named:
+            best = max(named)[2]
+        else:
+            # 2) si no, parecido de texto con «tema + valor» de las decisiones vigentes
+            docs = {r.id: f'{r.attribute[len("decision_"):].replace("_", " ")} {r.value}' for r in topics}
+            rel = coverage_scores(f.value, docs)
+            best = max(topics, key=lambda r: (rel.get(r.id, 0.0), r.id))
+            if rel.get(best.id, 0.0) < TOPIC_MATCH:
+                return f
+        tema = best.attribute[len('decision_'):].replace('_', ' ')
+        return dataclasses.replace(f, attribute=best.attribute, cardinality='single',
+                                   content=f'Decisión sobre {tema}: {f.value}')
 
     def ingest(self, role, content, at_time, session_id='', agent='') -> int | None:
         if role not in ('user', 'assistant'):
@@ -162,6 +197,17 @@ class MemoryService:
     def _last_replaced(self, subject, attribute):
         rows = self.store.replaced_in_slot(subject, attribute)
         return rows[0] if rows else None
+
+    def _superseded_values(self, at_time: datetime, valid: list[MemoryRecord]) -> set[str]:
+        """Valores normalizados que ya se cerraron antes de `at_time` y no siguen vigentes en otro registro."""
+        current = {norm(r.value) for r in valid}
+        out = set()
+        for r in self.store.all():
+            v = norm(r.value)
+            if (r.valid_until is not None and r.valid_until <= at_time and len(v) >= 3
+                    and v not in current and not is_retraction(r.value)):
+                out.add(v)
+        return out
 
     def _build(self, query: str, at_time: datetime, show_history: bool, episodes: bool):
         """Arma los PackItem de las tres capas y la información para explain."""
@@ -208,8 +254,17 @@ class MemoryService:
             q = norm(query)
             eps = [e for e in self.store.episodes_until(at_time) if norm(e.content) != q]
             erel = coverage_scores(query, {e.id: e.content for e in eps})
-            good = sorted((e for e in eps if erel.get(e.id, 0.0) >= MIN_REL_EPISODE),
-                          key=lambda e: (-erel[e.id], -e.created_at.timestamp(), -e.id))
+            stale = self._superseded_values(at_time, valid)
+            good = []
+            for e in eps:
+                if erel.get(e.id, 0.0) < MIN_REL_EPISODE:
+                    continue
+                if stale and any(f' {v} ' in f' {norm(e.content)} ' for v in stale):
+                    # el episodio repite un valor ya reemplazado: la historia ya va como «antes:» en HECHOS/HILO
+                    info[f'e{e.id}'] = {'decision': 'superseded', 'r': erel[e.id]}
+                    continue
+                good.append(e)
+            good.sort(key=lambda e: (-erel[e.id], -e.created_at.timestamp(), -e.id))
             for n, e in enumerate(good):
                 key = f'e{e.id}'
                 if n >= MAX_EPISODES:

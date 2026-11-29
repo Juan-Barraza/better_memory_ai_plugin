@@ -96,3 +96,9 @@ Genera `results/summary.md` con esas tablas y una gráfica (tokens promedio de c
 
 ## Aceptación
 `pytest -q tests/test_metrics.py` en verde y una corrida `--split dev --limit 1` con `FakeLLM` o con la API real (solo `dev`) termina sin errores.
+
+## Cambios v2.1: benchmark sin API
+- **Cobertura del contexto (sin LLM):** columnas nuevas en `raw.csv`, `context_hit` (el contexto contiene alguna palabra de `expected_any`) y `context_stale` (contiene un `stale_any` **presentado como vigente**; lo que va dentro de `antes: …)` no cuenta). Vacías para `ausente` y `olvido`. `metrics.context_coverage` y una tabla propia en el reporte.
+- `results/meta.json` registra si la corrida fue `--fake`. En ese caso el reporte oculta la exactitud (las respuestas son simuladas) y la gráfica usa la cobertura.
+- `data/oracle/` trae los hechos correctos de los escenarios dev. La simulación de sesión se repite para `c3` y `c3oracle` (`c3oracle_sesion_full` y `c3oracle_sesion_incr`).
+- Comando recomendado sin API: `python -m eval.run --split dev --fake --configs c0 c1full c1trunc c2 c3 c3oracle`.

@@ -52,8 +52,20 @@ cd tu-proyecto
 agent-memory install --agent antigravity
 ```
 
-Crea o fusiona `.agents/mcp_config.json` y agrega el bloque a `AGENTS.md`. Para todos los proyectos:
-`~/.gemini/config/mcp_config.json` con el contenido de [antigravity/mcp_config.json](antigravity/mcp_config.json).
+Crea un **plugin de workspace** en `.agents/plugins/agent-memory/` (ejemplo en [antigravity/plugin/](antigravity/plugin/)) con:
+- `mcp_config.json`: el servidor, fijado a la ruta de este proyecto;
+- `hooks.json`: un hook `PreInvocation` que inyecta el hilo y las reglas al empezar (y solo lo nuevo después);
+- `rules/agent-memory.md`: las instrucciones de uso de la memoria.
+
+Reinicia Antigravity y revisa **… > MCP Servers**: debe aparecer `agent-memory`. Si no aparece, usa la configuración
+global, que el IDE siempre lee:
+
+```bash
+agent-memory install --agent antigravity --global
+```
+
+Esto fusiona `~/.gemini/config/mcp_config.json` (ejemplo: [antigravity/global_mcp_config.json](antigravity/global_mcp_config.json))
+sin tocar otros servidores y deja una copia `.bak`.
 
 ## Comprobación rápida en cualquier agente
 

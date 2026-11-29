@@ -56,6 +56,7 @@ class Checkpoint:
     decisiones: list[str] = field(default_factory=list)
     pendientes: list[str] = field(default_factory=list)
     resueltos: list[str] = field(default_factory=list)
+    reglas: list[str] = field(default_factory=list)     # restricciones críticas -> hechos anclados
 
 
 @dataclass

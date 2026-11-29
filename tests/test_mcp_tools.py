@@ -1,5 +1,9 @@
-from agent_memory.mcp_server import (DESC_CHECKPOINT, DESC_INSPECT, DESC_RECALL, DESC_REMEMBER, ServerState,
-                                     build_server, tool_checkpoint, tool_inspect, tool_recall, tool_remember)
+import asyncio
+from types import SimpleNamespace
+
+from agent_memory.mcp_server import (DESC_CHECKPOINT, DESC_FORGET, DESC_INSPECT, DESC_RECALL, DESC_REMEMBER,
+                                     ServerState, build_server, ensure_project, tool_checkpoint, tool_forget,
+                                     tool_inspect, tool_recall, tool_remember, uri_to_path)
 from agent_memory.settings import load_settings
 from memory.service import MemoryService
 from conftest import D
@@ -57,7 +61,7 @@ def test_errors_become_text(tmp_path):
 
 
 def test_descriptions_short():
-    assert sum(len(d.split()) for d in (DESC_RECALL, DESC_CHECKPOINT, DESC_REMEMBER, DESC_INSPECT)) < 120
+    assert sum(len(d.split()) for d in (DESC_RECALL, DESC_CHECKPOINT, DESC_REMEMBER, DESC_INSPECT, DESC_FORGET)) < 120
 
 
 def test_shares_hook_session(tmp_path):
@@ -68,8 +72,71 @@ def test_shares_hook_session(tmp_path):
     assert st.svc.store.injected_keys('hook-1') and not st.svc.store.injected_keys('mcp-test')
 
 
-def test_server_builds_with_four_tools(tmp_path):
-    import asyncio
+def test_server_builds_with_five_tools(tmp_path):
     server = build_server(state(tmp_path))
     tools = asyncio.run(server.list_tools())
-    assert sorted(t.name for t in tools) == ['memory_checkpoint', 'memory_inspect', 'memory_recall', 'memory_remember']
+    assert sorted(t.name for t in tools) == ['memory_checkpoint', 'memory_forget', 'memory_inspect', 'memory_recall',
+                                             'memory_remember']
+    schema = {t.name: getattr(t, 'input_schema', None) or getattr(t, 'inputSchema') for t in tools}
+    assert 'ctx' not in schema['memory_recall'].get('properties', {})
+    assert 'reglas' in schema['memory_checkpoint']['properties']
+
+
+def test_forget(tmp_path):
+    st = state(tmp_path)
+    tool_checkpoint(st, T, objetivo='x', decisiones=['usar algo raro'])
+    assert tool_forget(st, T, 'm2').startswith('ok: m2 cerrado')
+    assert tool_forget(st, T, 'M2').startswith('error: m2 ya_cerrado')
+    assert tool_forget(st, T, 'm99').startswith('error: m99 no_existe')
+    assert tool_forget(st, T, 'e1').startswith('error: clave inválida')
+    assert 'usar algo raro' not in tool_recall(st, T, 'algo raro')
+
+
+def test_checkpoint_with_rules_is_pinned(tmp_path):
+    st = state(tmp_path)
+    tool_checkpoint(st, T, reglas=['nunca borrar datos sin confirmación'])
+    assert '🔒' in tool_inspect(st, T)
+
+
+def test_uri_to_path(tmp_path):
+    assert uri_to_path(tmp_path.as_uri()) == tmp_path
+    assert uri_to_path('https://x.com/a') is None
+
+
+class FakeSession:
+    def __init__(self, uris):
+        self.uris = uris
+        self.calls = 0
+
+    async def list_roots(self):
+        self.calls += 1
+        return SimpleNamespace(roots=[SimpleNamespace(uri=u) for u in self.uris])
+
+
+def test_roots_selects_project(tmp_path, monkeypatch):
+    for k in ('AGENT_MEMORY_PROJECT', 'AGENT_MEMORY_DB', 'CLAUDE_PROJECT_DIR'):
+        monkeypatch.delenv(k, raising=False)
+    proj = tmp_path / 'proj'
+    (proj / '.git').mkdir(parents=True)
+    st = state(tmp_path / 'otro')
+    sess = FakeSession([proj.as_uri()])
+    ctx = SimpleNamespace(client_capabilities=SimpleNamespace(roots=object()), session=sess)
+    asyncio.run(ensure_project(st, ctx))
+    assert st.settings.db_path == proj.resolve() / '.agent-memory' / 'memory.db'
+    asyncio.run(ensure_project(st, ctx))
+    assert sess.calls == 1                                 # solo se pregunta una vez
+
+
+def test_roots_skipped_when_env_fixed_or_unsupported(tmp_path, monkeypatch):
+    st = state(tmp_path)
+    before = st.settings.db_path
+    ctx = SimpleNamespace(client_capabilities=SimpleNamespace(roots=None), session=FakeSession(['file:///x']))
+    for k in ('AGENT_MEMORY_PROJECT', 'AGENT_MEMORY_DB', 'CLAUDE_PROJECT_DIR'):
+        monkeypatch.delenv(k, raising=False)
+    asyncio.run(ensure_project(st, ctx))
+    assert st.settings.db_path == before and ctx.session.calls == 0
+    st2 = state(tmp_path)
+    monkeypatch.setenv('AGENT_MEMORY_DB', str(tmp_path / 'fijo.db'))
+    ctx2 = SimpleNamespace(client_capabilities=SimpleNamespace(roots=object()), session=FakeSession(['file:///x']))
+    asyncio.run(ensure_project(st2, ctx2))
+    assert ctx2.session.calls == 0

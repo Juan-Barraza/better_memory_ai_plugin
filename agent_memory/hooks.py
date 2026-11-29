@@ -10,7 +10,7 @@ from memory.service import MemoryService
 from .settings import Settings
 
 ALIASES = {
-    'session_id': ('session_id', 'sessionId', 'conversation_id'),
+    'session_id': ('session_id', 'sessionId', 'conversation_id', 'conversationId'),
     'prompt': ('prompt', 'user_prompt', 'input'),
     'assistant': ('last_assistant_message', 'assistant_message'),
     'source': ('source',),
@@ -58,6 +58,10 @@ def handle_hook(event: str, payload: dict, settings: Settings, now: datetime,
             if field(payload, 'source') in ('compact', 'clear'):
                 svc.reset_session(sid)
             return clip(_recall(svc, settings, '', sid, now))
+        if event == 'pre-invocation':
+            # Antigravity: antes de cada llamada al modelo. No trae el prompt: se inyecta el hilo
+            # y las anclas, y el modo incremental hace que solo salga lo nuevo.
+            return clip(_recall(svc, settings, '', sid, now)) if settings.auto_recall else ''
         if event == 'user-prompt':
             prompt = field(payload, 'prompt')
             text = _recall(svc, settings, prompt, sid, now) if (settings.auto_recall and prompt) else ''

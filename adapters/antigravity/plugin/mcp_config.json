@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "agent-memory": {
+      "command": "agent-memory",
+      "args": [
+        "mcp",
+        "--agent",
+        "antigravity"
+      ],
+      "env": {
+        "AGENT_MEMORY_PROJECT": "C:\\ruta\\absoluta\\de\\tu-proyecto"
+      }
+    }
+  }
+}

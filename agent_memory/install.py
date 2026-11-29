@@ -12,6 +12,9 @@ START, END = '<!-- agent-memory:start -->', '<!-- agent-memory:end -->'
 CODEX_TABLE = '[mcp_servers.agent-memory]\ncommand = "agent-memory"\nargs = ["mcp", "--agent", "codex"]\n'
 OPENCODE_ENTRY = {'type': 'local', 'command': ['agent-memory', 'mcp', '--agent', 'opencode']}
 ANTIGRAVITY_ENTRY = {'command': 'agent-memory', 'args': ['mcp', '--agent', 'antigravity']}
+ANTIGRAVITY_HOOKS = {'agent-memory': {'PreInvocation': [
+    {'type': 'command', 'command': 'agent-memory hook pre-invocation --agent antigravity', 'timeout': 10}]}}
+ANTIGRAVITY_PLUGIN = Path('.agents') / 'plugins' / 'agent-memory'
 CLAUDE_STEPS = [
     'claude plugin marketplace add Juan-Barraza/better_memory_ai_plugin',
     'claude plugin install agent-memory@agent-memory',
@@ -38,8 +41,33 @@ def _write(path: Path, text: str, dry: bool, actions: list[str]) -> None:
         path.write_text(text, encoding='utf-8')
 
 
+def _load_json(path: Path) -> dict:
+    text = path.read_text(encoding='utf-8').strip() if path.exists() else ''
+    return json.loads(text) if text else {}          # un archivo vacío cuenta como {}
+
+
+def _dump(data: dict) -> str:
+    return json.dumps(data, indent=2, ensure_ascii=False) + chr(10)
+
+
+def rules_text() -> str:
+    body = agents_block().split(START, 1)[1].split(END, 1)[0].strip()
+    return body + chr(10)
+
+
+def antigravity_plugin(root: Path) -> dict[str, str]:
+    """Archivos del plugin de workspace de Antigravity (ruta relativa -> contenido)."""
+    entry = {**ANTIGRAVITY_ENTRY, 'env': {'AGENT_MEMORY_PROJECT': str(Path(root).resolve())}}
+    return {
+        'plugin.json': _dump({'name': 'agent-memory'}),
+        'mcp_config.json': _dump({'mcpServers': {'agent-memory': entry}}),
+        'hooks.json': _dump(ANTIGRAVITY_HOOKS),
+        'rules/agent-memory.md': rules_text(),
+    }
+
+
 def _merge_json(path: Path, top: str, entry: dict, dry: bool, actions: list[str], schema: str | None = None):
-    data = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
+    data = _load_json(path)
     if schema and '$schema' not in data:
         data['$schema'] = schema
     data.setdefault(top, {})
@@ -68,7 +96,8 @@ def _gitignore(root: Path, dry: bool, actions: list[str]) -> None:
     _write(path, (text.rstrip() + '\n' if text.strip() else '') + '.agent-memory/\n', dry, actions)
 
 
-def install(agent: str, root: Path, dry_run: bool = False) -> list[str]:
+def install(agent: str, root: Path, dry_run: bool = False, global_config: bool = False,
+            home: Path | None = None) -> list[str]:
     if agent not in AGENTS:
         raise ValueError(f'agente desconocido: {agent} (opciones: {", ".join(AGENTS)})')
     root = Path(root)
@@ -85,7 +114,17 @@ def install(agent: str, root: Path, dry_run: bool = False) -> list[str]:
         _merge_json(root / 'opencode.json', 'mcp', OPENCODE_ENTRY, dry_run, actions,
                     schema='https://opencode.ai/config.json')
     elif agent == 'antigravity':
-        _merge_json(root / '.agents' / 'mcp_config.json', 'mcpServers', ANTIGRAVITY_ENTRY, dry_run, actions)
+        # El IDE de Antigravity carga plugins de .agents/plugins/ (MCP + reglas + hooks) del workspace.
+        for rel, text in antigravity_plugin(root).items():
+            _write(root / ANTIGRAVITY_PLUGIN / rel, text, dry_run, actions)
+        if global_config:
+            gpath = Path(home or Path.home()) / '.gemini' / 'config' / 'mcp_config.json'
+            _merge_json(gpath, 'mcpServers', ANTIGRAVITY_ENTRY, dry_run, actions)
+            actions.append('nota: la configuración global aplica a todos los proyectos; el servidor elige '
+                           'el proyecto por roots o por la carpeta actual')
+        _gitignore(root, dry_run, actions)
+        actions.append('reinicia Antigravity y revisa ... > MCP Servers: debe aparecer agent-memory')
+        return actions
     _agents_md(root, dry_run, actions)
     _gitignore(root, dry_run, actions)
     return actions or ['sin cambios: ya estaba configurado']

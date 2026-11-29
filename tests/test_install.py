@@ -10,7 +10,7 @@ def snapshot(root):
 
 
 def test_each_agent_idempotent(tmp_path):
-    for agent in ('codex', 'opencode', 'antigravity'):
+    for agent in ('codex', 'opencode'):
         root = tmp_path / agent
         root.mkdir()
         install(agent, root)
@@ -21,6 +21,34 @@ def test_each_agent_idempotent(tmp_path):
         assert 'agent-memory:start' in first['AGENTS.md'] and '.agent-memory/' in first['.gitignore']
     codex = tomllib.loads((tmp_path / 'codex' / '.codex' / 'config.toml').read_text(encoding='utf-8'))
     assert codex['mcp_servers']['agent-memory']['command'] == 'agent-memory'
+
+
+def test_antigravity_workspace_plugin(tmp_path):
+    root = tmp_path / 'proj'
+    root.mkdir()
+    install('antigravity', root, home=tmp_path / 'home')
+    first = snapshot(root)
+    base = '.agents/plugins/agent-memory/'
+    assert {base + f for f in ('plugin.json', 'mcp_config.json', 'hooks.json', 'rules/agent-memory.md')} <= set(first)
+    mcp = json.loads(first[base + 'mcp_config.json'])['mcpServers']['agent-memory']
+    assert mcp['command'] == 'agent-memory' and mcp['env']['AGENT_MEMORY_PROJECT'] == str(root.resolve())
+    hooks = json.loads(first[base + 'hooks.json'])['agent-memory']['PreInvocation'][0]
+    assert 'hook pre-invocation' in hooks['command']
+    assert 'AGENTS.md' not in first                      # las reglas van dentro del plugin
+    assert not (tmp_path / 'home').exists()              # sin --global no toca la configuración global
+    install('antigravity', root, home=tmp_path / 'home')
+    assert snapshot(root) == first
+
+
+def test_antigravity_global_merges_empty_file(tmp_path):
+    gpath = tmp_path / 'home' / '.gemini' / 'config' / 'mcp_config.json'
+    gpath.parent.mkdir(parents=True)
+    gpath.write_text('', encoding='utf-8')               # Antigravity lo crea vacío
+    install('antigravity', tmp_path / 'p', global_config=True, home=tmp_path / 'home')
+    assert json.loads(gpath.read_text(encoding='utf-8'))['mcpServers']['agent-memory']['command'] == 'agent-memory'
+    gpath.write_text(json.dumps({'mcpServers': {'otro': {'command': 'x'}}}), encoding='utf-8')
+    install('antigravity', tmp_path / 'p', global_config=True, home=tmp_path / 'home')
+    assert set(json.loads(gpath.read_text(encoding='utf-8'))['mcpServers']) == {'otro', 'agent-memory'}
 
 
 def test_preserves_existing(tmp_path):

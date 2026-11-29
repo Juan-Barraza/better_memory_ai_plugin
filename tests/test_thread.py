@@ -38,3 +38,33 @@ def test_empty_and_slug_and_order():
     facts = checkpoint_to_facts(Checkpoint(pendientes=['b'], resueltos=['a'], decisiones=[':x', 'tema:']))
     assert [f.action for f in facts if f.attribute == 'pendiente'] == ['retract', 'set']
     assert all(f.attribute == 'decision' for f in facts if f.attribute.startswith('decision'))
+
+
+def test_rules_are_pinned_facts():
+    s = MemoryService()
+    s.checkpoint(Checkpoint(reglas=['nunca borrar datos sin confirmación'],
+                            decisiones=['Regla crítica: nunca hacer push a main']), D('2026-03-10'))
+    rules = [r for r in s.store.all() if r.attribute == 'regla']
+    assert len(rules) == 2 and all(r.pinned and r.subject == 'proyecto' for r in rules)
+    assert not [r for r in s.store.all() if r.attribute.startswith('decision')]
+    txt = s.recall('algo sin relación', 400, D('2026-06-01')).context_text
+    assert 'nunca borrar datos' in txt and 'push a main' in txt
+
+
+def test_topic_aliases_replace_across_languages():
+    s = MemoryService()
+    s.checkpoint(Checkpoint(decisiones=['storage: archivo JSON']), D('2026-03-10'))
+    e = s.checkpoint(Checkpoint(decisiones=['almacenamiento: SQLite']), D('2026-03-11'))
+    assert e[0].kind == 'REPLACE'
+    vig = [r for r in s.store.valid_at(D('2026-03-12')) if r.attribute.startswith('decision')]
+    assert [(r.attribute, r.value) for r in vig] == [('decision_almacenamiento', 'SQLite')]
+
+
+def test_untopic_decision_attaches_to_existing_topic():
+    s = MemoryService()
+    s.checkpoint(Checkpoint(decisiones=['almacenamiento: archivo JSON']), D('2026-03-10'))
+    e = s.checkpoint(Checkpoint(decisiones=['cambiar el almacenamiento a SQLite']), D('2026-03-11'))
+    assert e[0].kind == 'REPLACE'
+    s.checkpoint(Checkpoint(decisiones=['usar argparse para la interfaz']), D('2026-03-12'))
+    attrs = sorted(r.attribute for r in s.store.valid_at(D('2026-03-13')) if r.attribute.startswith('decision'))
+    assert attrs == ['decision', 'decision_almacenamiento']

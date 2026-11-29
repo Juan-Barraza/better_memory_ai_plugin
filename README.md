@@ -30,10 +30,11 @@ HECHOS
 | **Validez temporal**: nada se borra; lo que cambia queda con `antes:` | Evita responder con datos viejos y permite preguntas históricas |
 | **Olvido calculado al leer** y **anclas** para lo crítico | Lo trivial se archiva solo; una restricción grave nunca se pierde |
 | **Context Packer** con presupuesto estricto de tokens | Nunca inyecta más de lo configurado (400 tokens por defecto) |
-| **Inyección incremental**: no repite lo ya enviado en la sesión | En el benchmark offline, 48 % menos tokens que sin incremental y 95 % menos que el historial completo |
+| **Inyección incremental**: no repite lo ya enviado en la sesión | En una sesión con todas las preguntas seguidas, 58 % menos tokens que sin incremental (ver Resultados) |
 | **Recall sin LLM**: relevancia en Python puro, en milisegundos | Leer la memoria no cuesta llamadas a la API |
 | **Modo host**: el propio agente extrae y la memoria valida | No hace falta API key ni proveedor concreto |
 | **Una base SQLite por proyecto**, compartida entre agentes | Empiezas en Claude Code y sigues en Codex sin perder nada |
+| **Defensas contra checkpoints mal formados** | Temas sinónimos o en inglés se unifican, las reglas quedan ancladas, una decisión sin tema reemplaza a la de su tema |
 
 ## Arquitectura
 
@@ -41,7 +42,7 @@ HECHOS
  Claude Code ──hooks + MCP──┐
  Codex ───────────MCP───────┤
  OpenCode ────────MCP───────┼──► agent-memory (CLI + servidor MCP) ──► núcleo memory/ ──► .agent-memory/memory.db
- Antigravity ─────MCP───────┘          4 herramientas: recall · checkpoint · remember · inspect
+ Antigravity ─────MCP───────┘          5 herramientas: recall · checkpoint · remember · inspect · forget
 ```
 
 - `memory/`: núcleo puro (almacén, relevancia, puntaje, packer, hilo, episodios). Sin red y sin hora real.
@@ -66,10 +67,10 @@ Luego, en la carpeta de TU proyecto, conecta el agente que uses:
 | Claude Code | `claude plugin marketplace add Juan-Barraza/better_memory_ai_plugin` y `claude plugin install agent-memory@agent-memory` |
 | Codex | `agent-memory install --agent codex` |
 | OpenCode | `agent-memory install --agent opencode` |
-| Antigravity | `agent-memory install --agent antigravity` |
+| Antigravity | `agent-memory install --agent antigravity` (plugin de workspace con MCP, reglas y hook; `--global` como alternativa) |
 
-`install` crea o fusiona la configuración MCP del agente, agrega un bloque corto a `AGENTS.md` y añade
-`.agent-memory/` al `.gitignore`. Es idempotente y deja una copia `.bak` de lo que modifica. Usa `--dry-run`
+`install` crea o fusiona la configuración MCP del agente, agrega un bloque corto a `AGENTS.md` (en Antigravity,
+las reglas van dentro de su plugin `.agents/plugins/agent-memory/`) y añade `.agent-memory/` al `.gitignore`. Es idempotente y deja una copia `.bak` de lo que modifica. Usa `--dry-run`
 para ver los cambios antes de aplicarlos. El detalle por agente y cómo probarlo está en [adapters/README.md](adapters/README.md).
 
 ## Configuración
@@ -96,8 +97,9 @@ se piden al habilitarlo.
 
 ```bash
 agent-memory recall "¿qué gestor de paquetes usamos?"     # lo que vería el agente
-agent-memory checkpoint --objetivo "..." --decision "timeouts: 30 s" --pendiente "..."
+agent-memory checkpoint --objetivo "..." --decision "timeouts: 30 s" --pendiente "..." --regla "..."
 agent-memory inspect --query "timeouts"                    # qué recuerda y por qué (selected, archived…)
+agent-memory forget m12                                     # cierra un registro equivocado (conserva la historia)
 agent-memory doctor                                         # configuración resuelta y agentes conectados
 agent-memory reset --yes                                    # vacía la memoria del proyecto
 ```
@@ -107,11 +109,11 @@ agent-memory reset --yes                                    # vacía la memoria 
 ```bash
 python -m venv .venv && .venv/Scripts/activate     # en macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
-pytest -q                                           # 111 pruebas, sin API
+pytest -q                                           # 127 pruebas, sin API
 python scripts/smoke.py                             # de punta a punta: CLI, hooks y protocolo MCP real
 python scripts/smoke.py --api                       # además, el extractor con la API (requiere ANTHROPIC_API_KEY)
 python -m eval.validate data/scenarios
-python -m eval.run --split dev --fake               # tubería del benchmark sin API
+python -m eval.run --split dev --fake --configs c0 c1full c1trunc c2 c3 c3oracle   # benchmark sin API
 python -m eval.run --split dev --budgets 150 400    # benchmark real (requiere ANTHROPIC_API_KEY)
 python -m eval.report                               # results/summary.md y la gráfica
 ```
@@ -119,13 +121,35 @@ python -m eval.report                               # results/summary.md y la gr
 El split `test` se corre una sola vez para el reporte final (`--confirm-test`). Las especificaciones de cada
 módulo están en [docs/agent/](docs/agent/) y los cambios de diseño, en [docs/agent/CHANGES.md](docs/agent/CHANGES.md).
 
+## Resultados sin API (escenarios dev, oráculo)
+
+Sin llamar a ningún LLM se puede medir lo que importa para la memoria: **si el contexto que recibe el modelo
+contiene la respuesta** y **cuántos tokens cuesta**. `c3oracle` es nuestra memoria con los hechos correctos de
+`data/oracle/` (lo que entregaría un buen extractor).
+
+| Configuración | Contexto con la respuesta | Valor viejo presentado como vigente | Tokens promedio |
+|---|---|---|---|
+| C1 historial completo | 10/10 | 4/10 | 397 |
+| C1 truncado (400) | 9/10 | 3/10 | 232 |
+| C2 RAG ingenuo (400) | 5/10 | 4/10 | 51 |
+| **C3 memoria (oráculo, 400)** | **10/10** | **0/10** | **73** |
+
+En una sesión con todas las preguntas seguidas, C3 inyecta 362 tokens en total con el modo incremental, frente a
+872 sin él y 4.764 con el historial completo. Son 12 preguntas sintéticas: sirven para mostrar el mecanismo, no
+para afirmar superioridad. La exactitud de las respuestas requiere correr el benchmark con la API.
+
 ## Limitaciones (honestas)
 
 - La relevancia es léxica con raíces ligeras (español e inglés básico). Las preguntas con palabras muy distintas a
   las del dato dependen de las `keywords` que se guardan con cada hecho. No hay embeddings.
-- Los episodios (fragmentos crudos) no decaen: un dato trivial puede volver por esa capa aunque el hecho ya esté archivado.
-- Codex, OpenCode y Antigravity dependen de que el agente siga el bloque de `AGENTS.md` y llame a `memory_recall`
-  y `memory_checkpoint`. Solo Claude Code tiene recall automático por hooks.
+- Los episodios (fragmentos crudos) no decaen: un dato trivial puede volver por esa capa aunque el hecho ya esté
+  archivado. Los que repiten un valor ya reemplazado sí se filtran.
+- La calidad de lo guardado depende del modelo del agente. Con modelos gratuitos hubo que pedir explícitamente
+  los checkpoints; el servidor corrige lo que puede (temas, reglas), pero no inventa pendientes que no se enviaron.
+- Codex y OpenCode dependen de que el agente siga el bloque de `AGENTS.md` y llame a `memory_recall`. Claude Code
+  tiene recall automático por hooks; Antigravity, del hilo y las reglas al inicio (no recibe el prompt).
+- La detección del proyecto por MCP «roots» depende de que el cliente la soporte (está marcada como obsoleta en la
+  especificación de MCP de 2026-07); si no, se usa la ruta configurada o la carpeta actual.
 - En modo host sin hooks, la evidencia de los hechos no se puede verificar contra lo que dijo el usuario (queda
   marcada como `host:sin_verificar`).
 - Un solo hilo por proyecto. Los tokens se estiman como `ceil(caracteres / 4)`.

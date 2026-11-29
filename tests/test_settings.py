@@ -42,3 +42,9 @@ def test_bad_values(tmp_path, capsys):
                            'AGENT_MEMORY_AUTO_RECALL': 'Si'})
     assert s.recall_budget == 400 and s.episodes is False and s.auto_recall is True
     assert 'inválido' in capsys.readouterr().err
+
+
+def test_missing_fixed_project_is_ignored(tmp_path):
+    s = load_settings(cwd=tmp_path, env={'AGENT_MEMORY_PROJECT': str(tmp_path / 'no-existe'),
+                                          'AGENT_MEMORY_HOME': str(tmp_path)})
+    assert s.project_root == tmp_path.resolve()

@@ -83,3 +83,14 @@ La demo cruzada:
 4. Responde con el objetivo, el paso, los pendientes y las decisiones, usando unos 150 tokens de memoria.
 
 Grabarla en video como respaldo.
+
+## Cambios v2.1: Antigravity como plugin de workspace
+En la prueba real, el IDE de Antigravity no cargó `.agents/mcp_config.json`. Su documentación local (`~/.gemini/antigravity-ide/builtin/skills/agy-customizations/docs/`) indica que los servidores MCP se configuran en la configuración global `~/.gemini/config/mcp_config.json` o dentro de un plugin, y que los plugins de `.agents/plugins/<nombre>/` incluyen MCP, reglas y hooks.
+- `install --agent antigravity` crea `.agents/plugins/agent-memory/` con:
+  - `plugin.json`: `{"name": "agent-memory"}`;
+  - `mcp_config.json`: el servidor con `env.AGENT_MEMORY_PROJECT` = ruta absoluta del proyecto (una ruta que no exista en otra máquina se ignora; ver m18);
+  - `hooks.json`: `PreInvocation` → `agent-memory hook pre-invocation --agent antigravity` (recall automático del hilo);
+  - `rules/agent-memory.md`: el bloque de instrucciones, en vez de `AGENTS.md`.
+- `--global` además fusiona `~/.gemini/config/mcp_config.json` (un archivo vacío cuenta como `{}`). En ese caso el proyecto se elige por roots o por la carpeta actual.
+- Ejemplos en `adapters/antigravity/plugin/` y `adapters/antigravity/global_mcp_config.json`.
+- Sin verificar en ejecución real: el descubrimiento automático del plugin en `.agents/plugins/` y el formato exacto de salida del hook en la versión instalada. Si no aparece en «… > MCP Servers», usar `--global`.

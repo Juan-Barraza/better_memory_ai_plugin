@@ -87,3 +87,11 @@ Alias de campos, para aceptar los JSON de distintos agentes:
 
 ## Aceptación
 `pytest -q tests/test_settings.py tests/test_hooks.py` en verde. `echo '{"session_id":"s","prompt":"hola"}' | agent-memory hook user-prompt` sale con 0.
+
+## Cambios v2.1
+- Nuevos comandos: `agent-memory forget m12 [m13 …]` y `checkpoint --regla T` (repetible).
+- `install --agent antigravity [--global]` (ver m20).
+- Nuevo evento `hook pre-invocation` (Antigravity): entrada con `conversationId` y `workspacePaths`; sale SIEMPRE un objeto JSON en stdout: `{"injectSteps": [{"ephemeralMessage": "<contexto>"}]}` o `{}` si no hay nada nuevo. Inyecta el hilo y las anclas de forma incremental (no recibe el prompt).
+- El `cwd` del hook sale de `cwd` o del primer `workspacePaths`. Alias de sesión: también `conversationId`.
+- `settings`: una ruta fija (`AGENT_MEMORY_PROJECT`, `CLAUDE_PROJECT_DIR`) que no existe en esta máquina se ignora.
+- `doctor` revisa el plugin de Antigravity en el proyecto y la configuración global `~/.gemini/config/mcp_config.json`.

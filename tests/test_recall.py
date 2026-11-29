@@ -140,3 +140,18 @@ def test_inspect(laura_facts):
     assert rows['penicilina']['pinned']
     assert s.inspect(D('2026-01-01'))[0]['estado'] == 'aun_no_vigente'
     assert s.summary()['memories'] == 3
+
+
+def test_superseded_episodes_not_injected(laura_facts):
+    s = MemoryService(extractor=FakeExtractor(laura_facts))
+    s.ingest('user', 'Hola, soy Laura. Vivo en Bogotá y soy alérgica a la penicilina.', D('2026-01-10'), 's1')
+    s.remember(MSG, D('2026-01-10'))
+    s.ingest('user', 'Te cuento que me mudé a Cartagena hace poco.', D('2026-02-20'), 's2')
+    s.remember(MSG, D('2026-02-20'))
+    txt = s.recall('¿En qué ciudad vive Laura?', 400, D('2026-03-01')).context_text
+    ep = txt.split('EPISODIOS')[1] if 'EPISODIOS' in txt else ''
+    assert 'Bogotá' not in ep and 'antes: Bogotá' in txt
+    rows = {r['key']: r['decision'] for r in s.explain('¿En qué ciudad vive Laura?', 400, D('2026-03-01'))}
+    assert rows['e1'] == 'superseded'
+    # antes del cambio, el episodio sí vale
+    assert 'Bogotá' in s.recall('¿En qué ciudad vive Laura?', 400, D('2026-02-01')).context_text

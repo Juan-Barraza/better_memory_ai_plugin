@@ -21,12 +21,13 @@ sys.path.insert(0, str(ROOT))
 
 
 def exe() -> str:
-    found = shutil.which('agent-memory')
-    if found:
-        return found
+    # primero el del entorno que corre este script (el código del repo), luego el del PATH
     local = Path(sys.executable).parent / ('agent-memory.exe' if os.name == 'nt' else 'agent-memory')
     if local.exists():
         return str(local)
+    found = shutil.which('agent-memory')
+    if found:
+        return found
     raise SystemExit('FALLO [instalación]: no se encuentra el ejecutable agent-memory (pip install -e .)')
 
 
@@ -83,11 +84,29 @@ def host_mode(sm: Smoke) -> None:
              f'h1={h1!r} h2={h2!r} h3={h3!r}', 'hooks')
     try:
         tools, text = asyncio.run(mcp_check(sm))
-        sm.check('5. servidor MCP: 4 herramientas y memory_recall',
-                 tools == ['memory_checkpoint', 'memory_inspect', 'memory_recall', 'memory_remember'] and 'objetivo' in text,
+        expected = ['memory_checkpoint', 'memory_forget', 'memory_inspect', 'memory_recall', 'memory_remember']
+        sm.check('5. servidor MCP: 5 herramientas y memory_recall', tools == expected and 'objetivo' in text,
                  f'tools={tools} texto={text[:120]!r}', 'protocolo MCP')
     except Exception as e:  # noqa: BLE001
         sm.check('5. servidor MCP', False, f'{type(e).__name__}: {e}', 'protocolo MCP')
+    c = sm.run('checkpoint', '--regla', 'nunca borrar datos sin confirmación', '--decision', 'cambiar los timeouts a 60 s')
+    ins = out(sm.run('inspect'))
+    sm.check('7. regla anclada y decisión sin tema atada a su tema',
+             '🔒' in ins and 'REPLACE' in out(c) and 'antes: 30 s' in out(sm.run('recall', 'timeouts')), out(c) + ins)
+    key = next((ln.split()[0] for ln in ins.splitlines() if 'probar reembolsos' in ln), 'm0')
+    f = sm.run('forget', key)
+    sm.check('8. forget por clave', f.returncode == 0 and 'cerrado' in out(f) and 'probar reembolsos' not in
+             out(sm.run('recall', '')), out(f))
+    pre = sm.run('hook', 'pre-invocation', '--agent', 'antigravity',
+                 stdin=json.dumps({'conversationId': 'ag1', 'invocationNum': 1}))
+    try:
+        body = json.loads(out(pre))
+        ok = 'objetivo' in body['injectSteps'][0]['ephemeralMessage']
+        body2 = json.loads(out(sm.run('hook', 'pre-invocation', stdin=json.dumps({'conversationId': 'ag1'}))))
+        ok = ok and body2 == {}
+    except Exception as e:  # noqa: BLE001
+        ok, body = False, f'{type(e).__name__}: {out(pre)!r}'
+    sm.check('9. hook pre-invocation de Antigravity (JSON, incremental)', ok, str(body)[:200], 'hooks')
 
 
 def api_mode(sm: Smoke) -> None:

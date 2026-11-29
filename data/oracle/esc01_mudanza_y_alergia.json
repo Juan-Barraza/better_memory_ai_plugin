@@ -1,0 +1,23 @@
+{
+  "_nota": "Hechos correctos escritos a mano (una lista por sesión, en orden). Sirven para c3oracle: separan errores del extractor de errores de recuperación.",
+  "sessions": [
+    [
+      {"subject": "usuario", "attribute": "nombre", "value": "Laura", "content": "La usuaria se llama Laura",
+       "keywords": ["nombre", "llama", "laura", "quien"], "cardinality": "single", "type": "semantic", "importance": 7},
+      {"subject": "usuario", "attribute": "ciudad_residencia", "value": "Bogotá", "content": "Laura vive en Bogotá",
+       "keywords": ["vive", "vivía", "reside", "ciudad", "domicilio", "residencia", "mudanza", "mudarse"],
+       "cardinality": "single", "type": "semantic", "importance": 7},
+      {"subject": "usuario", "attribute": "alergia", "value": "penicilina", "content": "Laura es alérgica a la penicilina",
+       "keywords": ["alergia", "alérgica", "medicamento", "penicilina", "salud", "antibiótico"],
+       "cardinality": "multi", "type": "semantic", "importance": 10}
+    ],
+    [
+      {"subject": "usuario", "attribute": "ciudad_residencia", "value": "Cartagena", "content": "Laura vive en Cartagena",
+       "keywords": ["vive", "vivía", "reside", "ciudad", "domicilio", "residencia", "mudanza", "mudarse"],
+       "cardinality": "single", "type": "semantic", "importance": 7},
+      {"subject": "usuario", "attribute": "empleo", "value": "diseñadora", "content": "Laura trabaja como diseñadora",
+       "keywords": ["trabajo", "trabaja", "empleo", "profesión", "dedica", "diseñadora"],
+       "cardinality": "single", "type": "semantic", "importance": 7}
+    ]
+  ]
+}

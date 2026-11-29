@@ -77,3 +77,14 @@ def test_output_clipped(tmp_path):
                              'evidence': ''}], D('2026-03-01'))
     out = handle_hook('user-prompt', {'session_id': 'z', 'prompt': 'pnpm'}, s, T, svc)
     assert 0 < len(out) <= MAX_HOOK_CHARS
+
+
+def test_pre_invocation_injects_thread_once(tmp_path):
+    s, svc = setup(tmp_path)
+    svc.checkpoint(Checkpoint(objetivo='migrar pagos'), D('2026-03-01'))
+    p = {'conversationId': 'c1', 'workspacePaths': [str(tmp_path)], 'invocationNum': 1}
+    assert 'objetivo: migrar pagos' in handle_hook('pre-invocation', p, s, T, svc, agent='antigravity')
+    assert handle_hook('pre-invocation', {**p, 'invocationNum': 2}, s, T, svc) == ''
+    svc.checkpoint(Checkpoint(paso_actual='probar reembolsos'), T)
+    out = handle_hook('pre-invocation', {**p, 'invocationNum': 3}, s, T, svc)
+    assert 'paso: probar reembolsos' in out and 'objetivo' not in out

@@ -1,5 +1,20 @@
 # Cambios a las especificaciones (antes de empezar a programar)
 
+## v2.1 (2026-11-29): correcciones tras probar con agentes reales
+Prueba manual con OpenCode (modelo gratuito) y Antigravity sobre un proyecto nuevo (`gastos-cli`).
+
+| Hallazgo | Corrección | Dónde |
+|---|---|---|
+| El IDE de Antigravity no cargó `.agents/mcp_config.json` | `install --agent antigravity` crea un plugin de workspace (`.agents/plugins/agent-memory/`: MCP, reglas y hook `PreInvocation`); `--global` fusiona `~/.gemini/config/mcp_config.json` | m18, m20, `install.py` |
+| Con una configuración global el servidor no sabe en qué proyecto está | Si el entorno no fija el proyecto, el servidor lo pide al cliente con MCP «roots» (una vez por proceso). Una ruta fijada que no existe se ignora | m17, m18 |
+| Dos decisiones contradictorias vigentes (una sin tema) | Una decisión sin tema se ata a la decisión vigente cuyo tema nombra; alias de temas (`storage` → `almacenamiento`) | m15 |
+| La regla crítica se guardó como decisión (sin ancla) | Campo `reglas` en el checkpoint; «Regla …: texto» se convierte en regla anclada (importancia 9) | m15, m17 |
+| No había forma de limpiar un registro equivocado | `memory_forget(key)` y `agent-memory forget m12` (cierra, no borra) | m09, m17, m18 |
+| El benchmark con `--fake` no medía nada útil | Métrica de cobertura del contexto sin LLM, hechos de oráculo para los escenarios dev y simulación de tokens con el oráculo; el reporte oculta la exactitud en modo `--fake` | m12b, `data/oracle/` |
+| La cobertura reveló que los episodios reintroducían valores ya reemplazados («vivo en Bogotá») | Los episodios con un valor ya cerrado no se inyectan (`superseded`) | m09 |
+
+Versión 0.2.0. Pruebas: 127 en verde y humo de punta a punta con 9 pasos.
+
 ## Implementación v2 (2026-11-28): desviaciones respecto a las specs
 | Qué | Por qué |
 |---|---|

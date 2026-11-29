@@ -2,7 +2,7 @@ import json
 import tomllib
 from pathlib import Path
 
-from agent_memory.install import ANTIGRAVITY_ENTRY, CODEX_TABLE, OPENCODE_ENTRY, agents_block
+from agent_memory.install import ANTIGRAVITY_ENTRY, CODEX_TABLE, OPENCODE_ENTRY, agents_block, antigravity_plugin
 
 ROOT = Path(__file__).resolve().parents[1]
 AD = ROOT / 'adapters'
@@ -41,7 +41,20 @@ def test_hooks_exec_form():
 def test_other_agents_examples_match_installer():
     assert tomllib.loads((AD / 'codex' / 'config.toml').read_text(encoding='utf-8')) == tomllib.loads(CODEX_TABLE)
     assert load('adapters/opencode/opencode.json')['mcp']['agent-memory'] == OPENCODE_ENTRY
-    assert load('adapters/antigravity/mcp_config.json')['mcpServers']['agent-memory'] == ANTIGRAVITY_ENTRY
+    assert load('adapters/antigravity/global_mcp_config.json')['mcpServers']['agent-memory'] == ANTIGRAVITY_ENTRY
+
+
+def test_antigravity_plugin_example_matches_installer(tmp_path):
+    expected = antigravity_plugin(tmp_path)
+    for rel, text in expected.items():
+        example = (AD / 'antigravity' / 'plugin' / rel).read_text(encoding='utf-8')
+        if rel == 'mcp_config.json':               # la ruta absoluta cambia por máquina
+            a, b = json.loads(example), json.loads(text)
+            for d in (a, b):
+                d['mcpServers']['agent-memory'].pop('env')
+            assert a == b
+        else:
+            assert example == text, rel
 
 
 def test_agents_block():

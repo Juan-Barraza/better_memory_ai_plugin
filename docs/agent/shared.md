@@ -118,6 +118,7 @@ class Checkpoint:                # estado del hilo que envía el agente (modo ho
     decisiones: list[str] = field(default_factory=list)   # 'tema: valor' o texto libre
     pendientes: list[str] = field(default_factory=list)
     resueltos: list[str] = field(default_factory=list)    # pendientes que se cierran
+    reglas: list[str] = field(default_factory=list)       # restricciones críticas -> hechos anclados (v2.1)
 
 @dataclass
 class WriteEvent:

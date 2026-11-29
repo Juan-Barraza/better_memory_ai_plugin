@@ -94,6 +94,19 @@ def oracle_breakdown(rows: list[dict]) -> dict[str, dict[str, int]]:
     return out
 
 
+def context_coverage(rows: list[dict]) -> dict[tuple[str, str], tuple[int, int, int]]:
+    """Sin LLM: (preguntas cuyo contexto contiene la respuesta, total, contextos con el valor viejo)."""
+    out: dict = defaultdict(lambda: [0, 0, 0])
+    for r in rows:
+        if r.get('context_hit') in ('', None):
+            continue
+        k = _cfg(r)
+        out[k][0] += _b(r['context_hit'])
+        out[k][1] += 1
+        out[k][2] += _b(r.get('context_stale'))
+    return {k: tuple(v) for k, v in out.items()}
+
+
 def session_reduction(session_rows: list[dict]) -> dict[str, dict[str, float]]:
     """Totales por configuración y reducción de c3_sesion_incr frente a las otras."""
     tot: dict = defaultdict(float)

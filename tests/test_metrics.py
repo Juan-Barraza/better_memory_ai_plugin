@@ -59,3 +59,26 @@ def test_pipeline_with_fake_llm(tmp_path):
 
 def test_test_split_needs_confirmation(tmp_path):
     assert run_main(['--split', 'test', '--fake', '--scenarios', str(tmp_path)]) == 2
+
+
+def test_context_coverage_ignores_history_marks():
+    from eval.run import context_coverage
+    q = {'type': 'contradiccion', 'expected_any': ['cartagena'], 'stale_any': ['bogota']}
+    assert context_coverage('- Laura vive en Cartagena (desde 02-20; antes: Bogotá)', q) == ('True', 'False')
+    assert context_coverage('[01-10] usuario: vivo en Bogotá', q) == ('False', 'True')
+    assert context_coverage('lo que sea', {'type': 'ausente', 'expected_any': ['no lo se']}) == ('', '')
+    rows = [{**row('c3', 'vigente', False), 'context_hit': 'True', 'context_stale': 'False'},
+            {**row('c3', 'vigente', False, q='q2'), 'context_hit': 'False', 'context_stale': 'True'},
+            {**row('c3', 'ausente', True, q='q3'), 'context_hit': '', 'context_stale': ''}]
+    assert metrics.context_coverage(rows)[('c3', '150')] == (1, 2, 1)
+    text = build_summary(rows, [], {'s': {'questions': []}}, fake=True)
+    assert 'Cobertura del contexto' in text and 'Exactitud general' not in text
+
+
+def test_oracle_session_tokens(tmp_path):
+    out = tmp_path / 'res'
+    assert run_main(['--split', 'dev', '--fake', '--configs', 'c3', 'c3oracle', '--limit', '1',
+                     '--out', str(out)]) == 0
+    srows = list(csv.DictReader(open(out / 'session_tokens.csv', encoding='utf-8')))
+    assert {'c3oracle_sesion_incr', 'c3oracle_sesion_full'} <= {r['config'] for r in srows}
+    assert json.loads((out / 'meta.json').read_text(encoding='utf-8'))['fake'] is True

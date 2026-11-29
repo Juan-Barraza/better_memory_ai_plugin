@@ -35,9 +35,20 @@ def cmd_recall(a, s) -> int:
 def cmd_checkpoint(a, s) -> int:
     from .mcp_server import _summary
     cp = Checkpoint(objetivo=a.objetivo, paso_actual=a.paso, decisiones=a.decision or [],
-                    pendientes=a.pendiente or [], resueltos=a.resuelto or [])
+                    pendientes=a.pendiente or [], resueltos=a.resuelto or [], reglas=a.regla or [])
     print(_summary(_svc(s).checkpoint(cp, now(), session_id='cli')))
     return 0
+
+
+def cmd_forget(a, s) -> int:
+    from .mcp_server import ServerState, tool_forget
+    svc = _svc(s)
+    code = 0
+    for key in a.keys:
+        msg = tool_forget(ServerState(svc, s, 'cli'), now(), key)
+        print(msg)
+        code = code or (1 if msg.startswith('error') else 0)
+    return code
 
 
 def cmd_ingest(a, s) -> int:
@@ -61,11 +72,20 @@ def cmd_hook(a, s) -> int:
             payload = {}
     except Exception as e:  # noqa: BLE001
         print(f'agent-memory hook: JSON inválido: {e}', file=sys.stderr)
+        payload = None
+    if payload is None:
+        if a.event == 'pre-invocation':
+            sys.stdout.write('{}\n')
         return 0
-    if payload.get('cwd') and not a.no_cwd:
-        s = load_settings(cwd=payload['cwd'])
+    folder = payload.get('cwd') or next(iter(payload.get('workspacePaths') or []), None)
+    if folder and not a.no_cwd:
+        s = load_settings(cwd=folder)
     out = handle_hook(a.event, payload, s, now(), agent=a.agent or '')
-    if out:
+    if a.event == 'pre-invocation':
+        # Antigravity espera un objeto JSON en stdout
+        body = {'injectSteps': [{'ephemeralMessage': out}]} if out else {}
+        sys.stdout.write(json.dumps(body, ensure_ascii=False) + '\n')
+    elif out:
         sys.stdout.write(out + '\n')
     return 0
 
@@ -91,7 +111,10 @@ def cmd_doctor(a, s) -> int:
     checks = {
         'Codex (.codex/config.toml)': (root / '.codex' / 'config.toml', 'mcp_servers.agent-memory'),
         'OpenCode (opencode.json)': (root / 'opencode.json', '"agent-memory"'),
-        'Antigravity (.agents/mcp_config.json)': (root / '.agents' / 'mcp_config.json', '"agent-memory"'),
+        'Antigravity (plugin .agents/plugins/agent-memory)': (root / '.agents' / 'plugins' / 'agent-memory' /
+                                                            'mcp_config.json', '"agent-memory"'),
+        'Antigravity (global ~/.gemini/config/mcp_config.json)': (Path.home() / '.gemini' / 'config' /
+                                                                'mcp_config.json', '"agent-memory"'),
         'Bloque en AGENTS.md': (root / 'AGENTS.md', 'agent-memory:start'),
     }
     for name, (path, needle) in checks.items():
@@ -102,7 +125,7 @@ def cmd_doctor(a, s) -> int:
 
 def cmd_install(a, s) -> int:
     from .install import install
-    for line in install(a.agent, s.project_root, dry_run=a.dry_run):
+    for line in install(a.agent, s.project_root, dry_run=a.dry_run, global_config=a.global_config):
         print(('(simulado) ' if a.dry_run else '') + line)
     return 0
 
@@ -133,7 +156,11 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument('--decision', action='append')
     x.add_argument('--pendiente', action='append')
     x.add_argument('--resuelto', action='append')
+    x.add_argument('--regla', action='append', help='restricción crítica (queda anclada)')
     x.set_defaults(fn=cmd_checkpoint)
+    x = sub.add_parser('forget', help='cierra registros por clave (m12); conserva la historia')
+    x.add_argument('keys', nargs='+')
+    x.set_defaults(fn=cmd_forget)
     x = sub.add_parser('ingest', help='guarda un episodio')
     x.add_argument('--role', choices=['user', 'assistant'], required=True)
     x.add_argument('--text', required=True)
@@ -144,7 +171,7 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument('--fecha', default='')
     x.set_defaults(fn=cmd_inspect)
     x = sub.add_parser('hook', help='evento de hook (JSON por stdin)')
-    x.add_argument('event', choices=['session-start', 'user-prompt', 'stop'])
+    x.add_argument('event', choices=['session-start', 'user-prompt', 'stop', 'pre-invocation'])
     x.add_argument('--agent', default='')
     x.add_argument('--no-cwd', action='store_true', help='ignorar el cwd del JSON')
     x.set_defaults(fn=cmd_hook)
@@ -153,6 +180,8 @@ def build_parser() -> argparse.ArgumentParser:
     x = sub.add_parser('install', help='configura un agente en este proyecto')
     x.add_argument('--agent', required=True, choices=['claude-code', 'codex', 'opencode', 'antigravity'])
     x.add_argument('--dry-run', action='store_true')
+    x.add_argument('--global', dest='global_config', action='store_true',
+                   help='antigravity: además escribe ~/.gemini/config/mcp_config.json')
     x.set_defaults(fn=cmd_install)
     x = sub.add_parser('reset', help='vacía la memoria del proyecto')
     x.add_argument('--yes', action='store_true')

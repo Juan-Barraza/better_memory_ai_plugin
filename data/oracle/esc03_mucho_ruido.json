@@ -1,0 +1,20 @@
+{
+  "_nota": "Hechos correctos escritos a mano (una lista por sesión, en orden). Sirven para c3oracle.",
+  "sessions": [
+    [
+      {"subject": "usuario", "attribute": "nombre", "value": "Tomás", "content": "El usuario se llama Tomás",
+       "keywords": ["nombre", "llama", "tomás", "quien"], "cardinality": "single", "type": "semantic", "importance": 7},
+      {"subject": "usuario", "attribute": "habitacion_hotel", "value": "314", "content": "Tomás está en la habitación 314 del hotel",
+       "keywords": ["habitación", "cuarto", "hotel", "hospeda", "queda", "quedando"],
+       "cardinality": "single", "type": "semantic", "importance": 5}
+    ],
+    [
+      {"subject": "usuario", "attribute": "habitacion_hotel", "value": "207", "content": "Tomás está en la habitación 207 del hotel",
+       "keywords": ["habitación", "cuarto", "hotel", "hospeda", "queda", "quedando", "cambio"],
+       "cardinality": "single", "type": "semantic", "importance": 5},
+      {"subject": "usuario", "attribute": "empleo", "value": "profesor de química", "content": "Tomás trabaja como profesor de química en un colegio",
+       "keywords": ["trabajo", "trabaja", "empleo", "dedica", "profesión", "profesor", "docente"],
+       "cardinality": "single", "type": "semantic", "importance": 7}
+    ]
+  ]
+}

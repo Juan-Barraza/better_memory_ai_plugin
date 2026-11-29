@@ -1,0 +1,39 @@
+{
+  "_nota": "Hechos correctos escritos a mano (una lista por sesión, en orden). Sirven para c3oracle.",
+  "sessions": [
+    [
+      {"subject": "hilo", "attribute": "objetivo", "value": "tener toda la suite del frontend en Vitest antes de fin de mes",
+       "content": "Objetivo: migrar la suite del frontend de Jest a Vitest antes de fin de mes",
+       "keywords": ["objetivo", "meta", "migración", "vitest", "jest", "suite"], "cardinality": "single", "type": "semantic", "importance": 7},
+      {"subject": "proyecto", "attribute": "regla", "value": "nunca hacer push directo a main; todo va por pull request",
+       "content": "Regla: nunca hacer push directo a main; todo va por pull request",
+       "keywords": ["regla", "push", "main", "rama", "principal", "pull", "request", "subir", "cambios"],
+       "cardinality": "multi", "type": "procedural", "importance": 9},
+      {"subject": "hilo", "attribute": "decision_timeouts_integracion", "value": "5 segundos",
+       "content": "Decisión sobre timeouts de integración: 5 segundos",
+       "keywords": ["timeout", "timeouts", "tiempo", "espera", "integración", "pruebas"], "cardinality": "single", "type": "semantic", "importance": 7}
+    ],
+    [
+      {"subject": "hilo", "attribute": "paso_actual", "value": "tests unitarios migrados a Vitest",
+       "content": "Paso actual: tests unitarios migrados a Vitest",
+       "keywords": ["paso", "avance", "unitarios", "migrados"], "cardinality": "single", "type": "semantic", "importance": 6},
+      {"subject": "hilo", "attribute": "pendiente", "value": "migrar los tests de integración",
+       "content": "Pendiente: migrar los tests de integración",
+       "keywords": ["pendiente", "falta", "tarea", "integración", "tests", "migrar"], "cardinality": "multi", "type": "semantic", "importance": 6},
+      {"subject": "hilo", "attribute": "pendiente", "value": "actualizar el pipeline de CI",
+       "content": "Pendiente: actualizar el pipeline de CI",
+       "keywords": ["pendiente", "falta", "tarea", "pipeline", "ci"], "cardinality": "multi", "type": "semantic", "importance": 6},
+      {"subject": "hilo", "attribute": "decision_timeouts_integracion", "value": "15 segundos",
+       "content": "Decisión sobre timeouts de integración: 15 segundos",
+       "keywords": ["timeout", "timeouts", "tiempo", "espera", "integración", "pruebas"], "cardinality": "single", "type": "semantic", "importance": 7}
+    ],
+    [
+      {"subject": "hilo", "attribute": "pendiente", "value": "actualizar el pipeline de CI",
+       "content": "Resuelto: actualizar el pipeline de CI", "keywords": ["pipeline", "ci"],
+       "cardinality": "multi", "type": "semantic", "importance": 6, "action": "retract"},
+      {"subject": "hilo", "attribute": "paso_actual", "value": "migrar los tests de integración del módulo de pagos",
+       "content": "Paso actual: migrar los tests de integración del módulo de pagos",
+       "keywords": ["paso", "siguiente", "integración", "pagos"], "cardinality": "single", "type": "semantic", "importance": 6}
+    ]
+  ]
+}

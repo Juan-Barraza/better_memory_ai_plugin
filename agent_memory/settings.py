@@ -95,7 +95,9 @@ def _coerce(key: str, value, default):
 
 def load_settings(cwd: Path | str | None = None, env: Mapping[str, str] | None = None) -> Settings:
     env = os.environ if env is None else env
-    start = env.get('AGENT_MEMORY_PROJECT') or env.get('CLAUDE_PROJECT_DIR') or cwd or os.getcwd()
+    # Una ruta fijada que no existe en esta máquina (p. ej. un plugin copiado de otro equipo) se ignora.
+    fixed = [p for p in (env.get('AGENT_MEMORY_PROJECT'), env.get('CLAUDE_PROJECT_DIR')) if p and Path(p).is_dir()]
+    start = fixed[0] if fixed else (cwd or os.getcwd())
     root = find_project_root(Path(start))
     home = Path(env.get('AGENT_MEMORY_HOME') or Path.home())
     project_toml = _read_toml(root / TOML_NAME)
