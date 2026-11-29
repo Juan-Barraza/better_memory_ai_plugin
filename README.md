@@ -55,18 +55,32 @@ HECHOS
 
 ## Instalación (2 minutos)
 
-Requisitos: Python 3.11+ y git.
+Requisitos: Python 3.11+.
 
 ```bash
-git clone https://github.com/Juan-Barraza/better_memory_ai_plugin
-python -m pip install --user -e better_memory_ai_plugin
+python -m pip install --user https://github.com/Juan-Barraza/better_memory_ai_plugin/archive/refs/heads/main.zip
 agent-memory doctor
 ```
 
-Se instala en modo editable a propósito: en Windows, `agent-memory.exe` queda bloqueado mientras un agente
-tiene abierto su servidor MCP, así que `pip install --upgrade` falla con los agentes abiertos. Con la
-instalación editable, **`agent-memory update` actualiza con un `git pull` sin cerrar nada**; los hooks usan la
-versión nueva al instante y cada servidor MCP la carga cuando reinicias ese agente (`memory_inspect` lo avisa).
+### Actualizar sin cerrar los agentes
+
+```bash
+agent-memory update
+```
+
+Descarga la última versión de GitHub y reemplaza solo el código, con los agentes y editores abiertos. En Windows,
+`agent-memory.exe` puede quedar bloqueado mientras un agente tiene abierto su servidor MCP, y entonces
+`pip install --upgrade` falla; `update` no toca el ejecutable (no cambia entre versiones). Los hooks usan la versión
+nueva al instante; cada servidor MCP la carga cuando reconectas o reinicias ese agente (`memory_inspect` lo avisa).
+Si una versión cambia las dependencias, `update` lo dice: solo ese caso necesita `pip` con los agentes cerrados.
+`agent-memory --version` muestra la versión del código (`pip show` puede mostrar la anterior).
+
+**Desde la 0.3.0 o 0.3.1** (su `update` antiguo no sabe hacer esto), una sola vez:
+
+```powershell
+python -m pip install --no-deps --target $env:TEMP\agent-memory-nuevo https://github.com/Juan-Barraza/better_memory_ai_plugin/archive/refs/heads/main.zip
+python -c "import sys, os; sys.path.insert(0, os.path.join(os.environ['TEMP'], 'agent-memory-nuevo')); from agent_memory.cli import main; sys.exit(main(['update']))"
+```
 
 Luego, en la carpeta de TU proyecto, conecta el agente que uses:
 
@@ -117,7 +131,7 @@ agent-memory inspect --query "timeouts"                    # qué recuerda y por
 agent-memory forget m12                                     # cierra un registro equivocado (conserva la historia)
 agent-memory checkpoint --receta "pruebas: python -m pytest -q"   # procedimiento que llega al inicio de cada sesión
 agent-memory perfil ahorro                                  # reglas de respuesta compacta (--quitar para deshacer)
-agent-memory update                                         # actualiza sin cerrar los agentes (git pull)
+agent-memory update                                         # actualiza desde GitHub sin cerrar los agentes
 agent-memory doctor                                         # configuración resuelta y agentes conectados
 agent-memory reset --yes                                    # vacía la memoria del proyecto
 ```
@@ -127,7 +141,7 @@ agent-memory reset --yes                                    # vacía la memoria 
 ```bash
 python -m venv .venv && .venv/Scripts/activate     # en macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
-pytest -q                                           # 135 pruebas, sin API
+pytest -q                                           # 143 pruebas, sin API
 python scripts/smoke.py                             # de punta a punta: CLI, hooks y protocolo MCP real
 python scripts/smoke.py --api                       # además, el extractor con la API (requiere ANTHROPIC_API_KEY)
 python -m eval.validate data/scenarios

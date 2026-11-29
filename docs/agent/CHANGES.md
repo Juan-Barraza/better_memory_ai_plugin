@@ -1,5 +1,12 @@
 # Cambios a las especificaciones (antes de empezar a programar)
 
+## v0.3.2 (2026-11-29): actualizar desde GitHub sin cerrar agentes
+| Hallazgo | Cambio | Dónde |
+|---|---|---|
+| `pip install --force-reinstall git+…` falló con los agentes abiertos (exe en uso); `update` solo servía con instalación editable | `agent-memory update` descarga con `pip --target` a una carpeta temporal y copia solo el código; no toca el `.exe`. Arranque de una sola vez para 0.3.0/0.3.1 documentado en el README | m18 |
+| El JSON de un hook redirigido desde PowerShell trae BOM y se rechazaba | Se decodifica con `utf-8-sig` | m18 |
+| Instalación recomendada | `pip install --user <zip de main>` (sin git ni clon) | README |
+
 ## v0.3.1 (2026-11-29): Antigravity MCP, modo personal y aviso por turnos
 | Hallazgo | Cambio | Dónde |
 |---|---|---|

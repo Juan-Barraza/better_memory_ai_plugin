@@ -3,8 +3,9 @@
 Paso común a todos los agentes, una sola vez por máquina:
 
 ```bash
-uv tool install git+https://github.com/Juan-Barraza/better_memory_ai_plugin   # o pipx install git+…
+python -m pip install --user https://github.com/Juan-Barraza/better_memory_ai_plugin/archive/refs/heads/main.zip
 agent-memory doctor        # debe decir «paquete mcp: instalado»
+agent-memory update        # más adelante: actualiza sin cerrar los agentes
 ```
 
 La memoria vive en `<tu-proyecto>/.agent-memory/memory.db` y la comparten todos los agentes que abras en esa carpeta.
