@@ -1,6 +1,6 @@
 {
   "name": "agent-memory",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Memoria local compartida entre agentes: hilo de la conversación, hechos con validez temporal y episodios, con presupuesto de tokens",
   "author": {
     "name": "Equipo better_memory_ai_plugin (DevFest Cartagena 2026)"

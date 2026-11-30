@@ -1,5 +1,11 @@
 # Cambios a las especificaciones (antes de empezar a programar)
 
+## v0.3.3 (2026-11-29): los archivos de agent-memory no se cuelan en git
+| Hallazgo | Cambio | Dónde |
+|---|---|---|
+| En un proyecto real, `AGENTS.md`, `opencode.json` y sus `.bak` seguían visibles para git (venían de una instalación anterior y el modo personal solo ignoraba lo creado en esa vuelta) | El modo personal revisa todos los archivos de agent-memory en cada ejecución e ignora los que son solo suyos; los `.bak` siempre se ignoran y no se crean si no hay nada que proteger | m20 |
+| No había dónde verificarlo | `doctor` lista cada archivo y si git lo ignora (con la regla) o lo subiría | m20 |
+
 ## v0.3.2 (2026-11-29): actualizar desde GitHub sin cerrar agentes
 | Hallazgo | Cambio | Dónde |
 |---|---|---|
