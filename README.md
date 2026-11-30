@@ -7,7 +7,9 @@ cambiar de herramienta (de Claude Code a Codex, por ejemplo) se olvidan del obje
 pendientes. Las soluciones típicas (cargar todo el historial o usar un RAG ingenuo) gastan tokens en relleno y
 traen datos viejos que ya cambiaron.
 
-**Resultados y explicación visual:** [https://juan-barraza.github.io/better_memory_ai_plugin/](https://juan-barraza.github.io/better_memory_ai_plugin/)
+**Documentación visual:** [juan-barraza.github.io/better_memory_ai_plugin](https://juan-barraza.github.io/better_memory_ai_plugin/) ·
+**Resultados del benchmark:** [/benchmark/](https://juan-barraza.github.io/better_memory_ai_plugin/benchmark/) ·
+**Versión actual:** 0.3.4 ([registro de cambios](docs/agent/CHANGES.md))
 
 **`agent-memory`** es una memoria local que funciona con **Claude Code, Codex, OpenCode y Antigravity** (cualquier
 agente que hable MCP). Sigue el hilo de la conversación en **cualquier tema**, recuerda hechos con **fecha de
@@ -37,7 +39,9 @@ HECHOS
 | **Modo host**: el propio agente extrae y la memoria valida | No hace falta API key ni proveedor concreto |
 | **Una base SQLite por proyecto**, compartida entre agentes | Empiezas en Claude Code y sigues en Codex sin perder nada |
 | **Recetas y perfil de ahorro** | Los procedimientos que se repiten (cómo probar, cómo desplegar) llegan al inicio de cada sesión; `perfil ahorro` pide respuestas compactas |
-| **Defensas contra checkpoints mal formados** | Temas sinónimos o en inglés se unifican, las reglas quedan ancladas, una decisión sin tema reemplaza a la de su tema |
+| **El hilo responde la pregunta** | Las decisiones relevantes a lo que se pregunta entran primero al presupuesto del hilo |
+| **Defensas contra checkpoints mal formados** | Temas sinónimos o en inglés se unifican; las reglas quedan ancladas; una decisión sin tema reemplaza a la de su tema; una decisión que dice «antes X» reemplaza a la que decía X aunque el agente use otro tema; un pendiente más completo reemplaza al que contiene; si el agente olvida actualizar el paso, `memory_checkpoint` se lo recuerda |
+| **Funciona en tu equipo sin estorbar** | `update` actualiza con los agentes abiertos; la instalación no se cuela en git (modo personal) y `doctor` muestra qué ve git |
 
 ## Arquitectura
 
@@ -159,7 +163,7 @@ python -m eval.validate data/scenarios
 python -m eval.run --split dev --fake --configs c0 c1full c1trunc c2 c3 c3oracle   # benchmark sin API
 python -m eval.run --split dev --budgets 150 400    # benchmark real (requiere ANTHROPIC_API_KEY)
 python -m eval.report                               # results/summary.md y la gráfica
-python -m eval.site                                 # página de resultados docs/index.html (se publica en la rama benchmark)
+python -m eval.site --home-url ../                  # página de resultados docs/index.html (se publica en la rama pages, en /benchmark/)
 ```
 
 El split `test` se corre una sola vez para el reporte final (`--confirm-test`). Las especificaciones de cada
@@ -182,12 +186,29 @@ En una sesión con todas las preguntas seguidas, C3 inyecta 362 tokens en total 
 872 sin él y 4.764 con el historial completo. Son 12 preguntas sintéticas: sirven para mostrar el mecanismo, no
 para afirmar superioridad. La exactitud de las respuestas requiere correr el benchmark con la API.
 
+## Prueba con agentes reales (A/B)
+
+La misma pregunta («¿Por dónde quedamos? ¿Qué falta y qué umbral de alerta usamos?») en una sesión nueva de cada
+agente, sobre un proyecto de prueba con memoria y sobre una copia idéntica sin ella. Una medición por agente, con
+modelos gratuitos o de cuota: es ilustrativa, no un benchmark. Detalle en la
+[página de resultados](https://juan-barraza.github.io/better_memory_ai_plugin/benchmark/).
+
+| Agente | Con memoria | Sin memoria |
+|---|---|---|
+| OpenCode (MiMo-V2.6-Flash) | 6 llamadas · 8.968 tokens de entrada · 313 de salida | 7 llamadas · 13.192 de entrada · 507 de salida |
+| Claude Code | 3 comandos · 21,5k tokens de mensajes (`/context`) | 24,7k tokens de mensajes |
+| Antigravity (Gemini 4 Hydrogen) | 4 % de la cuota semanal | 3 % de la cuota semanal |
+
+Las seis respuestas acertaron el estado, porque se puede deducir del código y de git. Solo las tres con memoria
+sabían que el umbral había pasado de 80% a 90%: esa historia de decisiones es lo que el código no guarda.
+
 ## Limitaciones (honestas)
 
 - La relevancia es léxica con raíces ligeras (español e inglés básico). Las preguntas con palabras muy distintas a
   las del dato dependen de las `keywords` que se guardan con cada hecho. No hay embeddings.
 - Los episodios (fragmentos crudos) no decaen: un dato trivial puede volver por esa capa aunque el hecho ya esté
-  archivado. Los que repiten un valor ya reemplazado sí se filtran.
+  archivado. Los que repiten un valor ya reemplazado sí se filtran, pero solo si repiten el valor completo: un
+  episodio que dice «alerta al 80%» todavía puede volver cuando la decisión reemplazada era una frase larga.
 - La calidad de lo guardado depende del modelo del agente. Con modelos gratuitos hubo que pedir explícitamente
   los checkpoints; el servidor corrige lo que puede (temas, reglas), pero no inventa pendientes que no se enviaron.
 - Codex y OpenCode dependen de que el agente siga el bloque de `AGENTS.md` y llame a `memory_recall`. Claude Code
