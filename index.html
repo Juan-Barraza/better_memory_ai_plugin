@@ -124,6 +124,7 @@ ul.clean{padding-left:18px;margin:0}
 /* install */
 .steps{counter-reset:s;display:flex;flex-direction:column;gap:18px}
 .step{display:grid;grid-template-columns:44px 1fr;gap:16px;align-items:start}
+.step>div,.layers>*,.two>*,.cards>*{min-width:0}  /* que un bloque de código no ensanche la página en el celular */
 .step::before{counter-increment:s;content:counter(s);width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:700;background:#16233f;border:1px solid var(--line);color:var(--accent)}
 .code{position:relative;background:#070d18;border:1px solid var(--line);border-radius:10px;margin:10px 0 0}
 .code pre{margin:0;padding:14px 16px;padding-right:84px;font-size:13.5px;overflow:auto;color:#d6e6ff;line-height:1.6}
@@ -180,6 +181,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <li><a href="#problema">Problema</a></li>
       <li><a href="#como">Cómo funciona</a></li>
       <li><a href="#demo">Demo</a></li>
+      <li><a href="#agentes-reales">Agentes reales</a></li>
       <li><a href="#instalacion">Instalación</a></li>
       <li><a href="#mcp">MCP</a></li>
       <li><a href="#comandos">Comandos</a></li>
@@ -192,7 +194,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 <header class="hero" id="inicio">
   <div class="wrap grid">
     <div>
-      <span class="pill"><b>v0.3.2</b> · Hackathon «Build a Better Memory for AI Agents» · DevFest Cartagena 2026</span>
+      <span class="pill"><b>v0.3.4</b> · Hackathon «Build a Better Memory for AI Agents» · DevFest Cartagena 2026</span>
       <h1>Tu agente de IA <span>ya no pierde el hilo</span>.</h1>
       <p class="lead">agent-memory es una memoria local para cualquier agente que hable <b>MCP</b>. Recuerda el objetivo, las decisiones y los pendientes entre sesiones y entre agentes, con hechos que tienen <b>fecha de validez</b> y un <b>presupuesto estricto de tokens</b>.</p>
       <div class="cta">
@@ -240,7 +242,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <div class="stat"><b>95&nbsp;%</b><span>menos tokens que el historial completo</span></div>
       <div class="stat"><b>48&nbsp;%</b><span>menos tokens que sin inyección incremental</span></div>
       <div class="stat"><b>0</b><span>llamadas a la API para leer la memoria</span></div>
-      <div class="stat"><b>4</b><span>herramientas MCP: recall, checkpoint, remember, inspect</span></div>
+      <div class="stat"><b>5</b><span>herramientas MCP: recall, checkpoint, remember, inspect, forget</span></div>
     </div>
     <p class="note">Cifras del benchmark offline del proyecto con escenarios sintéticos (README). No son comparables con LoCoMo ni LongMemEval.</p>
   </div>
@@ -268,6 +270,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <div class="card"><div class="ico">Δ</div><h3>Inyección incremental</h3><p>En la misma sesión no repite lo ya enviado: solo llega lo nuevo.</p></div>
       <div class="card"><div class="ico">ƒ</div><h3>Recall sin LLM</h3><p>Relevancia léxica en Python puro, en milisegundos. Leer la memoria no cuesta llamadas a la API.</p></div>
       <div class="card"><div class="ico">◎</div><h3>Modo host</h3><p>El propio agente extrae los hechos y la memoria los valida. No hace falta API key ni proveedor.</p></div>
+      <div class="card"><div class="ico">?</div><h3>El hilo responde la pregunta</h3><p>Las decisiones relevantes a lo que preguntas entran primero al presupuesto del hilo, antes que los pendientes.</p></div>
+      <div class="card"><div class="ico">⛨</div><h3>Defensas contra checkpoints mal formados</h3><p>Temas sinónimos se unifican; «90% (antes 80%)» reemplaza a la decisión del 80% aunque el agente use otro tema; un pendiente más completo reemplaza al que contiene; si el agente olvida el paso, se lo recuerda.</p></div>
     </div>
 
     <div style="height:56px"></div>
@@ -354,6 +358,21 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   </div>
 </section>
 
+<section id="agentes-reales">
+  <div class="wrap">
+    <div class="kicker">Probado con agentes reales</div>
+    <h2>La misma pregunta, con y sin memoria</h2>
+    <p class="sub">«¿Por dónde quedamos? ¿Qué falta y qué umbral de alerta usamos?» en una sesión nueva de cada agente, sobre un proyecto de prueba con memoria y sobre una copia idéntica sin ella.</p>
+    <div class="cards reveal">
+      <div class="card"><h3>OpenCode</h3><p class="note">MiMo-V2.6-Flash (gratuito)</p><ul class="clean"><li><b>Con memoria:</b> 6 llamadas · 8.968 tokens de entrada · 313 de salida</li><li><b>Sin memoria:</b> 7 llamadas · 13.192 de entrada · 507 de salida</li><li><b>−32&nbsp;%</b> de entrada</li></ul></div>
+      <div class="card"><h3>Claude Code</h3><p class="note">Tokens de mensajes según <code>/context</code></p><ul class="clean"><li><b>Con memoria:</b> 3 comandos · 21,5k tokens</li><li><b>Sin memoria:</b> 24,7k tokens</li><li><b>−13&nbsp;%</b></li></ul></div>
+      <div class="card"><h3>Antigravity</h3><p class="note">Gemini 4 Hydrogen · solo muestra cuota</p><ul class="clean"><li><b>Con memoria:</b> 4&nbsp;% de la cuota semanal</li><li><b>Sin memoria:</b> 3&nbsp;% de la cuota semanal</li><li>Sin diferencia medible</li></ul></div>
+    </div>
+    <p class="sub" style="margin-top:18px">Las seis respuestas acertaron el estado, porque se puede deducir del código y de git. <b>Solo las tres con memoria sabían que el umbral pasó de 80% a 90%</b>: esa historia de decisiones es lo que el código no guarda.</p>
+    <p class="note">Una medición por agente, con modelos gratuitos o de cuota: es ilustrativa, no un benchmark. Detalle y método en la <a href="benchmark/">página de resultados</a>.</p>
+  </div>
+</section>
+
 <section id="instalacion">
   <div class="wrap">
     <div class="kicker">Instalación</div>
@@ -370,7 +389,7 @@ agent-memory update</pre></div>
       <div class="step"><div>
         <h3>Comprueba que todo está bien</h3>
         <div class="code"><button class="copy">Copiar</button><pre>agent-memory doctor</pre></div>
-        <p class="note">Debe decir «paquete mcp: instalado» y mostrar la base y los agentes conectados.</p>
+        <p class="note">Debe decir «paquete mcp: instalado» y mostrar la base, los agentes conectados y qué archivos de agent-memory ve git (todos «ignorado» en modo personal).</p>
       </div></div>
       <div class="step"><div>
         <h3>Conecta tu agente, en la carpeta de tu proyecto</h3>
@@ -405,7 +424,7 @@ agent-memory install --agent antigravity</pre></div>
       </div></div>
       <div class="step"><div>
         <h3>Pruébalo en cualquier agente</h3>
-        <div class="code"><button class="copy">Copiar</button><pre>Usa memory_checkpoint para guardar como objetivo "probar la memoria" y como pendiente "escribir el README"</pre></div>
+        <div class="code"><button class="copy">Copiar</button><pre style="white-space:pre-wrap;overflow-wrap:anywhere">Usa memory_checkpoint para guardar como objetivo "probar la memoria" y como pendiente "escribir el README"</pre></div>
         <p class="note">Abre una sesión nueva (o el otro agente) y pregunta <b>«¿En qué íbamos?»</b>. Luego <code>agent-memory inspect</code> muestra qué quedó guardado.</p>
       </div></div>
     </div>
@@ -422,7 +441,7 @@ agent-memory install --agent antigravity</pre></div>
         <details><summary>Parámetros y ejemplo</summary><pre>query: str = ""   budget: int = 0  (0 = el configurado)
 
 memory_recall(query="¿cuánto es el timeout de integración?")</pre></details></div>
-      <div class="cmd"><h3>memory_checkpoint</h3><p>Guarda el estado del hilo: objetivo, paso actual, decisiones con forma <code>tema: valor</code>, pendientes nuevos y resueltos, reglas críticas (quedan ancladas) y recetas (<code>tema: cómo se hace</code>, llegan al inicio de cada sesión).</p>
+      <div class="cmd"><h3>memory_checkpoint</h3><p>Guarda el estado del hilo: objetivo, paso actual, decisiones con forma <code>tema: valor</code>, pendientes nuevos y resueltos, reglas críticas (quedan ancladas) y recetas (<code>tema: cómo se hace</code>, llegan al inicio de cada sesión). Si guardas decisiones sin actualizar el paso, responde con un aviso.</p>
         <details><summary>Parámetros y ejemplo</summary><pre>objetivo, paso_actual, decisiones[], pendientes[], resueltos[], reglas[], recetas[]
 
 memory_checkpoint(
@@ -496,16 +515,18 @@ mode = "host"              # host (el agente extrae) | api (Claude Haiku con ANT
     <div class="kicker">Preguntas y límites</div>
     <h2>Lo que conviene saber</h2>
     <details class="faq"><summary>¿Necesito una API key?</summary><p>No. En modo <code>host</code> (por defecto) el propio agente extrae los hechos y la memoria los valida. El modo <code>api</code> usa Claude Haiku con <code>ANTHROPIC_API_KEY</code>.</p></details>
-    <details class="faq"><summary>¿Dónde se guardan mis datos?</summary><p>En local: <code>&lt;tu-proyecto&gt;/.agent-memory/memory.db</code> (SQLite). El instalador lo agrega al <code>.gitignore</code>. No guardes secretos ni datos personales sensibles.</p></details>
-    <details class="faq"><summary>¿El recall es automático en todos los agentes?</summary><p>Solo Claude Code tiene recall automático por hooks. Codex, OpenCode y Antigravity dependen de que el agente siga el bloque de <code>AGENTS.md</code> y llame a <code>memory_recall</code> y <code>memory_checkpoint</code>.</p></details>
+    <details class="faq"><summary>¿Dónde se guardan mis datos?</summary><p>En local: <code>&lt;tu-proyecto&gt;/.agent-memory/memory.db</code> (SQLite). En modo personal (por defecto) el instalador la ignora en <code>.git/info/exclude</code>, junto con la configuración que crea; con <code>--equipo</code>, la base va al <code>.gitignore</code>. <code>agent-memory doctor</code> muestra qué ve git. No guardes secretos ni datos personales sensibles.</p></details>
+    <details class="faq"><summary>¿El recall es automático en todos los agentes?</summary><p>Claude Code tiene recall automático en cada prompt por hooks. Antigravity recibe el hilo y las reglas al empezar (su hook no trae el prompt). Codex y OpenCode dependen de que el agente siga el bloque de <code>AGENTS.md</code> y llame a <code>memory_recall</code> y <code>memory_checkpoint</code>.</p></details>
     <details class="faq"><summary>¿Usa embeddings?</summary><p>No. La relevancia es léxica con raíces ligeras (español e inglés básico), apoyada en las <code>keywords</code> que se guardan con cada hecho. Los tokens se estiman como <code>ceil(caracteres / 4)</code>.</p></details>
+    <details class="faq"><summary>¿Cómo actualizo?</summary><p><code>agent-memory update</code>, con los agentes abiertos. En Claude Code, además, <code>claude plugin marketplace update agent-memory</code> y <code>claude plugin update agent-memory@agent-memory</code>, y reinicia. <code>agent-memory --version</code> muestra la versión del código.</p></details>
+    <details class="faq"><summary>¿Qué falta por mejorar?</summary><p>Un episodio viejo (por ejemplo, «alerta al 80%») todavía puede volver cuando la decisión que lo reemplazó era una frase larga: el filtro compara el valor completo. La calidad de lo guardado depende del modelo del agente; los modelos gratuitos a veces olvidan actualizar el paso.</p></details>
     <details class="faq"><summary>¿Cómo vacío la memoria?</summary><p><code>agent-memory reset --yes</code> vacía la memoria del proyecto.</p></details>
   </div>
 </section>
 
 <footer>
   <div class="wrap">
-    <span>agent-memory v0.3.2 · Licencia MIT · Juan Barraza, Eduardo Mogollon y Samuel Sabalza</span>
+    <span>agent-memory v0.3.4 · Licencia MIT · Juan Barraza, Eduardo Mogollon y Samuel Sabalza</span>
     <span>Todos los datos de ejemplo son ficticios.</span>
   </div>
 </footer>
