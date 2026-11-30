@@ -65,6 +65,7 @@ Packer con presupuesto de tokens y una inyección incremental que no repite lo y
 | m18_cli | agent_memory/settings.py, agent_memory/cli.py, agent_memory/hooks.py | B |
 | m19_claude_code | adapters/claude-code/**, .claude-plugin/marketplace.json | B |
 | m20_adapters | adapters/{codex,opencode,antigravity}/**, adapters/AGENTS_BLOCK.md, agent_memory/install.py | C |
+| m21_correcciones_hilo | memory/service.py (hilo: relevancia, «antes X», pendientes), agent_memory/mcp_server.py (aviso de paso viejo) | A |
 | m12a_validate | eval/validate.py | B |
 | m11_baselines | eval/baselines.py | A (tras m09) |
 | m12b_runner | eval/run.py, metrics.py, report.py | A (tras m09) |
