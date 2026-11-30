@@ -152,7 +152,7 @@ agent-memory reset --yes                                    # vacía la memoria 
 ```bash
 python -m venv .venv && .venv/Scripts/activate     # en macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
-pytest -q                                           # 143 pruebas, sin API
+pytest -q                                           # 160 pruebas, sin API
 python scripts/smoke.py                             # de punta a punta: CLI, hooks y protocolo MCP real
 python scripts/smoke.py --api                       # además, el extractor con la API (requiere ANTHROPIC_API_KEY)
 python -m eval.validate data/scenarios

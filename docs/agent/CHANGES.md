@@ -1,5 +1,14 @@
 # Cambios a las especificaciones (antes de empezar a programar)
 
+## v0.3.4 (2026-11-29): el hilo responde la pregunta y no deja decisiones viejas vigentes
+Prueba de tres sesiones (Claude Code, OpenCode y Antigravity) en un proyecto real: el recall de «qué umbral de alerta usamos» no traía la decisión vigente del 90%.
+| Hallazgo | Cambio | Dónde |
+|---|---|---|
+| En HILO las decisiones se ordenaban solo por recencia, debajo de paso y pendientes; el tope de 150 tokens las dejaba fuera aunque la pregunta fuera sobre ellas | Las decisiones relevantes a la consulta suben por encima de los pendientes (`250 + 100·r`); sin consulta el orden no cambia | m21 (`_build`) |
+| El agente guardó el cambio con otro tema («umbral alerta: 90% (antes 80%)») y el 80% siguió vigente | Una decisión de tema nuevo que dice «antes X» reemplaza a la única decisión vigente que contiene X; si hay varias, no hace nada | m21 (`_attach_topic`) |
+| Un pendiente más completo se agregaba junto al que lo contiene | Lo reemplaza; uno ya incluido refuerza al existente; menos de 12 caracteres no absorbe | m21 (`_apply`) |
+| El agente no actualizó `paso_actual` al cambiar decisiones | `memory_checkpoint` responde con un aviso que muestra el paso vigente | m21 (`tool_checkpoint`) |
+
 ## v0.3.3 (2026-11-29): los archivos de agent-memory no se cuelan en git
 | Hallazgo | Cambio | Dónde |
 |---|---|---|
