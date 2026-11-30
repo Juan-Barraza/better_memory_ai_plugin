@@ -91,6 +91,17 @@ Luego, en la carpeta de TU proyecto, conecta el agente que uses:
 | OpenCode | `agent-memory install --agent opencode` |
 | Antigravity | `agent-memory install --agent antigravity` (plugin de workspace con MCP, reglas y hook; `--global` como alternativa) |
 
+**Actualizar el plugin de Claude Code.** `agent-memory update` renueva el código que ejecutan el servidor MCP y los
+hooks, pero Claude Code guarda aparte su copia del plugin (hooks, skills, `plugin.json`) y no la renueva sola con
+marketplaces de terceros. Cuando salga una versión nueva:
+
+```bash
+claude plugin marketplace update agent-memory
+claude plugin update agent-memory@agent-memory
+```
+
+Luego reinicia Claude Code. La ficha del plugin debe mostrar la misma versión que `agent-memory --version`.
+
 `install` crea o fusiona la configuración MCP del agente y agrega un bloque corto a `AGENTS.md` (en Antigravity,
 el hook y las reglas van en su plugin `.agents/plugins/agent-memory/` y el MCP en `.agents/mcp_config.json`).
 

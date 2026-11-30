@@ -20,10 +20,18 @@ claude plugin install agent-memory@agent-memory
 Dentro de Claude Code también funciona `/plugin marketplace add …` seguido de `/plugin install agent-memory@agent-memory`.
 Al habilitarlo, Claude Code pide el presupuesto de tokens, el modo incremental, el recall automático y el alcance.
 
+Para actualizarlo (Claude Code no renueva solo los plugins de marketplaces de terceros), y luego reiniciar:
+
+```bash
+claude plugin marketplace update agent-memory
+claude plugin update agent-memory@agent-memory
+```
+
 Qué hace el plugin:
 - **SessionStart**: inyecta el hilo y las anclas al empezar, y otra vez tras compactar o limpiar el contexto.
 - **UserPromptSubmit**: inyecta la memoria relevante para cada prompt (solo lo nuevo) y guarda el prompt como episodio.
 - **Stop**: guarda la respuesta del asistente como episodio.
+- **PreCompact**: le pide al resumen de la compactación que no repita decisiones, pendientes ni reglas (se reinyectan desde la memoria) y conserve solo el trabajo en curso; así el resumen gasta menos tokens.
 - **Servidor MCP** con `memory_checkpoint`, `memory_remember`, `memory_recall` y `memory_inspect`.
 - **Skills**: `memory` (cuándo guardar) y `/agent-memory:inspect`.
 
