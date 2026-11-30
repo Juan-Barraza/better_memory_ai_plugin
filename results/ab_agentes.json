@@ -1,0 +1,20 @@
+[
+  {"agente": "OpenCode (MiMo-V2.6-Flash Free)", "variante": "con memoria", "llamadas": 6,
+   "tokens_entrada": 8968, "tokens_salida": 313, "correcta": true,
+   "nota": "9.281 tokens totales. Además del estado, dijo que el umbral cambió de 80% a 90% (dato que solo está en la memoria)"},
+  {"agente": "OpenCode (MiMo-V2.6-Flash Free)", "variante": "sin memoria", "llamadas": 7,
+   "tokens_entrada": 13192, "tokens_salida": 507, "correcta": true,
+   "nota": "13.699 tokens totales. Reconstruyó el estado leyendo archivos, git y grep; no sabía que el umbral fue 80%"},
+  {"agente": "Claude Code", "variante": "con memoria", "llamadas": 3,
+   "tokens_entrada": 21500, "tokens_salida": null, "correcta": true,
+   "nota": "Tokens de mensajes según /context (21,5k). Dijo que el umbral era 80% y se cambió a 90%"},
+  {"agente": "Claude Code", "variante": "sin memoria", "llamadas": null,
+   "tokens_entrada": 24700, "tokens_salida": null, "correcta": true,
+   "nota": "Tokens de mensajes según /context (24,7k). Reconstruyó el estado con git; no sabía que el umbral fue 80%"},
+  {"agente": "Antigravity (Gemini 4 Hydrogen High)", "variante": "con memoria", "llamadas": null,
+   "tokens_entrada": null, "tokens_salida": null, "correcta": true,
+   "nota": "No reporta tokens: 4 % de la cuota semanal (23 % → 19 %). Corrió las pruebas para verificar; citó el pendiente y el 80% anterior desde la memoria"},
+  {"agente": "Antigravity (Gemini 4 Hydrogen High)", "variante": "sin memoria", "llamadas": null,
+   "tokens_entrada": null, "tokens_salida": null, "correcta": true,
+   "nota": "No reporta tokens: 3 % de la cuota semanal (26 % → 23 %). Tenía cargado el MCP global de agent-memory (29 tokens) con la base vacía"}
+]

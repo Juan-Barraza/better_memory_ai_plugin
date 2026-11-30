@@ -127,21 +127,27 @@ def session_section(srows: list[dict], budget: str) -> tuple[str, dict]:
 def ab_section(path: Path) -> str:
     data = json.loads(path.read_text(encoding='utf-8')) if path.exists() else []
     intro = ('<h2>Agentes reales: «¿por dónde quedamos?»</h2>'
-             '<p>La misma pregunta en una sesión nueva de cada agente, con y sin la memoria, sobre el mismo proyecto. '
-             'Los tokens los reporta cada agente.</p>')
+             '<p>La misma pregunta («¿Por dónde quedamos? ¿Qué falta y qué umbral de alerta usamos?») en una sesión '
+             'nueva de cada agente, sobre el mismo proyecto de prueba: una vez con la memoria y otra en una copia '
+             'idéntica sin ella. Los tokens los reporta cada agente.</p>')
     if not data:
         return intro + ('<p class="note">Aún sin mediciones publicadas. Se registran en '
                         '<code>results/ab_agentes.json</code> y esta sección se genera sola.</p>')
     rows = []
     for m in data:
         ok = m.get('correcta')
-        rows.append([m.get('agente', ''), m.get('variante', ''), str(m.get('llamadas', '–')),
+        calls = m.get('llamadas')
+        rows.append([m.get('agente', ''), m.get('variante', ''), '–' if calls is None else str(calls),
                      fmt(m['tokens_entrada']) if m.get('tokens_entrada') is not None else '–',
                      fmt(m['tokens_salida']) if m.get('tokens_salida') is not None else '–',
                      '✓ sí' if ok is True else ('✗ no' if ok is False else '–'), m.get('nota', '')])
     strong = {i for i, m in enumerate(data) if 'con' in str(m.get('variante', '')).lower()}
-    return intro + table(['Agente', 'Variante', 'Llamadas a herramientas', 'Tokens de entrada', 'Tokens de salida',
-                          '¿Correcta?', 'Nota'], rows, strong)
+    caveat = ('<p class="note">Una sola medición por agente y variante, con modelos gratuitos o de cuota. Tokens de '
+              'entrada = totales − salida (incluye la caché leída); en Claude Code es la fila «Messages» de '
+              '<code>/context</code>; Antigravity solo muestra el porcentaje de cuota usado. Es una muestra '
+              'ilustrativa, no un benchmark.</p>')
+    return intro + '<div class="ab">' + table(['Agente', 'Variante', 'Llamadas a herramientas', 'Tokens de entrada',
+                                               'Tokens de salida', '¿Correcta?', 'Nota'], rows, strong) + '</div>' + caveat
 
 
 CSS = """
@@ -168,7 +174,7 @@ pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto;m
 .lbl{font-size:13px;fill:var(--ink2)}.lbl.strong{fill:var(--ink);font-weight:600}
 .val{font-size:13px;fill:var(--ink);font-variant-numeric:tabular-nums}
 .bar{fill:var(--other)}.bar.ours{fill:var(--ours)}.hit{fill:transparent}.row:hover .bar{opacity:.85}
-.tbl{overflow-x:auto;margin:14px 0}table{border-collapse:collapse;width:100%;font-size:.93rem}
+.tbl{overflow-x:auto;margin:14px 0}.ab td:last-child{min-width:16rem}table{border-collapse:collapse;width:100%;font-size:.93rem}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}th{color:var(--ink2);font-weight:600}
 td{font-variant-numeric:tabular-nums}tr.strong td{font-weight:600}
 .note{background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:12px 14px}
