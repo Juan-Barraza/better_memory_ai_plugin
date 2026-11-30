@@ -382,6 +382,9 @@ agent-memory update</pre></div>
 claude plugin install agent-memory@agent-memory</pre></div>
           <p>Dentro de Claude Code también sirve <code>/plugin marketplace add Juan-Barraza/better_memory_ai_plugin</code> y <code>/plugin install agent-memory@agent-memory</code>. Al habilitarlo te pide presupuesto de tokens, modo incremental, recall automático y alcance.</p>
           <p><b>Incluye:</b> hooks <code>SessionStart</code> (hilo, anclas y recetas al empezar y tras compactar), <code>UserPromptSubmit</code> (memoria relevante en cada prompt), <code>PreCompact</code> (el resumen no repite lo que ya está en la memoria), <code>Stop</code> (guarda la respuesta como episodio), el servidor MCP y las skills <code>memory</code> y <code>/agent-memory:inspect</code>.</p>
+          <p><b>Para actualizar el plugin:</b> <code>agent-memory update</code> renueva el código, pero Claude Code guarda aparte su copia del plugin y no la renueva sola con marketplaces de terceros. Ejecuta esto y reinicia Claude Code; la ficha del plugin debe mostrar la misma versión que <code>agent-memory --version</code>.</p>
+          <div class="code"><button class="copy">Copiar</button><pre>claude plugin marketplace update agent-memory
+claude plugin update agent-memory@agent-memory</pre></div>
         </div>
         <div class="tabpane">
           <div class="code"><button class="copy">Copiar</button><pre>cd tu-proyecto
