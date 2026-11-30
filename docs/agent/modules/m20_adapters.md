@@ -102,3 +102,8 @@ En la prueba real, el IDE de Antigravity no cargó `.agents/mcp_config.json`. Su
 ## Cambios v0.3.1
 - Antigravity: el MCP vuelve a `.agents/mcp_config.json` (con `env.AGENT_MEMORY_PROJECT`). El plugin `.agents/plugins/agent-memory/` queda solo con `plugin.json`, `hooks.json` y `rules/`. Evidencia: en la prueba con la v0.3.0 el hook del plugin inyectó la memoria, pero el registro de Antigravity no muestra ningún servidor MCP arrancado y el agente dijo no tener las herramientas; con la v0.1 (`.agents/mcp_config.json`) sí usó `memory_inspect` y `memory_checkpoint`. El instalador borra el `mcp_config.json` viejo del plugin.
 - Modo personal por defecto: lo que crea la instalación se añade a `.git/info/exclude` (local); `--equipo` deja la configuración para versionarse y solo añade `.agent-memory/` al `.gitignore`. Un `AGENTS.md` ya versionado no se oculta: se avisa que el bloque aparecerá en `git diff`.
+
+## Cambios v0.3.3
+- El modo personal revisa en cada ejecución TODOS los archivos que maneja agent-memory (`AGENTS.md`, `opencode.json`, `.codex/config.toml`, `.agents/mcp_config.json`, `.agents/plugins/agent-memory/`), no solo los creados en esa vuelta. Si no están versionados y su contenido es solo de agent-memory (`is_ours`), van a `.git/info/exclude`; si tienen contenido del proyecto, no se ocultan y se avisa. Caso real: un `AGENTS.md` y un `opencode.json` creados por una instalación anterior quedaban visibles para git.
+- Las copias `.bak` siempre se ignoran localmente, y ya no se crean cuando el archivo era solo de agent-memory (no hay nada que proteger).
+- `doctor` lista cada archivo de agent-memory y qué haría git: `ignorado (<regla>)`, `versionado` o `VISIBLE para git: se subiría con git add .` (usa `git check-ignore -v`).

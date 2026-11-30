@@ -160,9 +160,18 @@ def cmd_doctor(a, s) -> int:
     for name, (path, needle) in checks.items():
         ok = path.exists() and needle in path.read_text(encoding='utf-8', errors='replace')
         print(f'{name}: {"sí" if ok else "no"}')
-    exclude = root / '.git' / 'info' / 'exclude'
-    personal = exclude.exists() and '.agent-memory/' in exclude.read_text(encoding='utf-8', errors='replace').split()
-    print(f'archivos de agent-memory ignorados localmente (.git/info/exclude): {"sí" if personal else "no"}')
+    from .install import git_visibility
+    vis = git_visibility(root)
+    if vis:
+        print('archivos de agent-memory ante git:')
+        for rel, state in vis:
+            print(f'  {rel:<36} {state}')
+        if any(state.startswith('VISIBLE') for _, state in vis):
+            print('  -> para ignorarlos solo en tu equipo: agent-memory install --agent <agente> (modo personal)')
+    elif (root / '.git').exists():
+        print('archivos de agent-memory ante git: ninguno presente')
+    else:
+        print('git: esta carpeta no es un repositorio')
     return 0
 
 
