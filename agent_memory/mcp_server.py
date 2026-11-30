@@ -167,7 +167,15 @@ def tool_checkpoint(st: ServerState, now: datetime, objetivo: str = '', paso_act
     cp = Checkpoint(objetivo=objetivo or None, paso_actual=paso_actual or None, decisiones=list(decisiones or []),
                     pendientes=list(pendientes or []), resueltos=list(resueltos or []), reglas=list(reglas or []),
                     recetas=list(recetas or []))
-    return _summary(st.svc.checkpoint(cp, now, session_id=_effective_session(st, now)))
+    out = _summary(st.svc.checkpoint(cp, now, session_id=_effective_session(st, now)))
+    if not cp.paso_actual and (cp.decisiones or cp.pendientes or cp.resueltos):
+        # el modelo suele olvidar actualizar el paso al cambiar decisiones (m21): se le recuerda, no se inventa
+        paso = st.svc.store.active_in_slot(THREAD_SUBJECT, 'paso_actual')
+        if paso:
+            v = paso[0].value
+            v = v if len(v) <= 120 else v[:117] + '...'
+            out += f'\naviso: paso_actual sigue siendo «{v}». Si cambió, vuelve a llamar con paso_actual.'
+    return out
 
 
 @_safe

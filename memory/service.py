@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import re
 import time
 from datetime import datetime
 
@@ -20,6 +21,10 @@ from .thread import RECIPE_PREFIX, checkpoint_to_facts
 log = logging.getLogger('agent_memory')
 _EPOCH = datetime(1970, 1, 1)
 TOPIC_MATCH = 0.5      # cobertura mínima para atar una decisión sin tema a un tema existente
+THREAD_REL_BOOST = 100.0   # una decisión del hilo relevante a la consulta sube por encima de los pendientes (m21)
+ANTES_RE = re.compile(r'\bantes:?\s+([^)\];,]+)', re.IGNORECASE)   # «90% (antes 80%)» -> «80%»
+MAX_ANTES_WORDS = 6
+MIN_PENDING_CHARS = 12     # un pendiente más corto no se absorbe en otro («tests», «commit»)
 
 
 def parse_key(key) -> int | None:
@@ -109,6 +114,19 @@ class MemoryService:
                     self.store.close(m.id, t)
                 new_id = self.store.add(f, t, src)
                 events.append(WriteEvent('REPLACE' if slot else 'ADD', new_id, f.evidence))
+            elif f.subject == THREAD_SUBJECT and f.attribute == 'pendiente':
+                # un pendiente más completo reemplaza al que contiene; uno ya incluido refuerza al existente (m21)
+                v = norm(f.value)
+                wider = [m for m in real if v in norm(m.value)]
+                if wider:
+                    self.store.touch(wider[0].id, t)
+                    events.append(WriteEvent('REINFORCE', wider[0].id, f.evidence))
+                    continue
+                narrower = [m for m in real if len(norm(m.value)) >= MIN_PENDING_CHARS and norm(m.value) in v]
+                for m in narrower:
+                    self.store.close(m.id, t)
+                new_id = self.store.add(f, t, src)
+                events.append(WriteEvent('REPLACE' if narrower else 'ADD', new_id, f.evidence))
             else:
                 for m in slot:
                     if is_retraction(m.value) and norm(m.value) == norm(f'{RETRACTED_PREFIX} {f.value}'):
@@ -154,13 +172,16 @@ class MemoryService:
         return self._apply(facts, session_time, f'host:checkpoint:{session_id}')
 
     def _attach_topic(self, f: Fact, t: datetime) -> Fact:
-        """Una decisión sin tema que se parece a una decisión con tema vigente la reemplaza."""
-        if f.subject != THREAD_SUBJECT or f.attribute != 'decision':
+        """Una decisión sin tema que se parece a una decisión con tema vigente la reemplaza.
+        Una decisión de tema nuevo que dice «antes X» reemplaza a la única decisión vigente que contiene X."""
+        if f.subject != THREAD_SUBJECT or not f.attribute.startswith('decision'):
             return f
         topics = [r for r in self.store.valid_at(t)
                   if r.subject == THREAD_SUBJECT and r.attribute.startswith('decision_')]
         if not topics:
             return f
+        if f.attribute != 'decision':
+            return self._attach_by_antes(f, topics)
         words = set(tokens(f.value))
         # 1) la decisión nombra el tema («cambiar el almacenamiento a SQLite»): el tema más específico gana
         named = [(len(tt), r.id, r) for r in topics
@@ -177,6 +198,22 @@ class MemoryService:
         tema = best.attribute[len('decision_'):].replace('_', ' ')
         return dataclasses.replace(f, attribute=best.attribute, cardinality='single',
                                    content=f'Decisión sobre {tema}: {f.value}')
+
+    @staticmethod
+    def _attach_by_antes(f: Fact, topics: list[MemoryRecord]) -> Fact:
+        """El agente cambió una decisión pero la guardó con otro tema («umbral alerta: 90% (antes 80%)»)."""
+        if any(r.attribute == f.attribute for r in topics):      # su tema ya existe: REPLACE normal
+            return f
+        m = ANTES_RE.search(f.value)
+        old = norm(m.group(1)) if m else ''
+        if not old or len(old.split()) > MAX_ANTES_WORDS:
+            return f
+        hits = [r for r in topics if f' {old} ' in f' {norm(r.value)} ']
+        if len(hits) != 1:                                       # ante la duda, mejor un duplicado
+            return f
+        best = hits[0]
+        tema = best.attribute[len('decision_'):].replace('_', ' ')
+        return dataclasses.replace(f, attribute=best.attribute, content=f'Decisión sobre {tema}: {f.value}')
 
     def ingest(self, role, content, at_time, session_id='', agent='') -> int | None:
         if role not in ('user', 'assistant'):
@@ -240,14 +277,27 @@ class MemoryService:
         facts = [r for r in live if r.subject != THREAD_SUBJECT]
         lr = self._last_replaced
 
+        # relevancia del hilo frente a la consulta (m21); sin consulta el orden es el de siempre
+        trel = (coverage_scores(query, {r.id: f'{r.attribute.replace("_", " ")} {r.value}' for r in thread})
+                if norm(query) else {})
         for rec in thread:
             a = rec.attribute
             rc = recency(rec, at_time)
-            prio = {'objetivo': 400.0, 'paso_actual': 300.0}.get(a, 200.0 + rc if a == 'pendiente' else 100.0 + rc)
+            r = trel.get(rec.id, 0.0)
+            if a == 'objetivo':
+                prio = 400.0
+            elif a == 'paso_actual':
+                prio = 300.0
+            elif a.startswith('decision') and r >= MIN_REL:
+                prio = 250.0 + THREAD_REL_BOOST * r      # la pregunta es sobre esta decisión
+            elif a == 'pendiente':
+                prio = 200.0 + rc
+            else:
+                prio = 100.0 + rc
             key = f'm{rec.id}'
             items.append(PackItem(key, 'HILO', thread_line(rec, at_time, lr, show_history), prio,
                                   memory_id=rec.id))
-            info[key] = {'r': None, 'score': prio}
+            info[key] = {'r': r if trel else None, 'score': prio}
 
         rel = coverage_scores(query, {r.id: _index_text(r) for r in facts})
         starting = not norm(query)        # inicio de sesión: además del hilo y las anclas, las recetas

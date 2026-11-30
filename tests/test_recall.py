@@ -155,3 +155,52 @@ def test_superseded_episodes_not_injected(laura_facts):
     assert rows['e1'] == 'superseded'
     # antes del cambio, el episodio sí vale
     assert 'Bogotá' in s.recall('¿En qué ciudad vive Laura?', 400, D('2026-02-01')).context_text
+
+
+# --- m21: el hilo tiene en cuenta la consulta ----------------------------------------------------------------
+
+def gastos_svc():
+    """El caso real de gastos-cli (2026-11-29) que dejó fuera la decisión del 90%."""
+    s = MemoryService()
+    s.checkpoint(Checkpoint(
+        objetivo='gastos-cli: gestor de gastos CLI en Python 3.11 stdlib',
+        paso_actual='Presupuestos mensuales implementados (tabla budgets, comando presupuesto, alerta 80%); '
+                    '41 tests OK; sin commit',
+        decisiones=['presupuestos: tabla budgets(category PK, amount >0) en la misma SQLite; un monto por categoria '
+                    'que aplica a todos los meses; fijar de nuevo lo reemplaza',
+                    'alerta presupuesto: al agregar un gasto, aviso por stdout solo cuando el total del mes del gasto '
+                    'cruza >80% (no se repite si ya estaba por encima)'],
+        pendientes=['commit de presupuestos mensuales']), D('2026-11-29T20:00'))
+    ev = s.checkpoint(Checkpoint(
+        decisiones=['umbral alerta: 90% (antes 80%) en ALERT_THRESHOLD_PERCENT de gastos/budgets.py'],
+        pendientes=['commit de presupuestos mensuales + cambio a 90% y columna USO del reporte']), D('2026-11-29T20:05'))
+    return s, ev
+
+
+def test_regresion_gastos_cli_umbral():
+    s, ev = gastos_svc()
+    assert [e.kind for e in ev] == ['REPLACE', 'REPLACE']
+    txt = s.recall('qué umbral de alerta usamos', 400, D('2026-11-29T20:10')).context_text
+    assert any(l.startswith('decisión alerta presupuesto: 90%') for l in txt.splitlines())
+    assert txt.count('pendiente:') == 1
+
+
+def test_hilo_prioriza_decision_relevante():
+    s = MemoryService()
+    s.checkpoint(Checkpoint(objetivo='migrar pagos a v2', paso_actual='probar reembolsos con montos grandes',
+                            decisiones=['timeouts: 30 s en el cliente HTTP', 'moneda: centavos enteros'],
+                            pendientes=[f'tarea pendiente número {i} con bastante descripción' for i in range(8)]),
+                 D('2026-03-10'))
+    txt = s.recall('qué moneda usamos', 400, D('2026-03-11')).context_text
+    assert 'decisión moneda: centavos enteros' in txt
+
+
+def test_hilo_sin_consulta_mantiene_orden():
+    lines = thread_svc().recall('', 400, D('2026-03-12')).context_text.splitlines()
+    assert [l.split(':')[0] for l in lines[2:7]] == ['objetivo', 'paso', 'pendiente', 'pendiente', 'decisión timeouts']
+
+
+def test_hilo_decision_irrelevante_no_sube():
+    lines = thread_svc().recall('quién hace la demo del viernes', 400, D('2026-03-12')).context_text.splitlines()
+    hilo = lines[2:lines.index('HECHOS')] if 'HECHOS' in lines else lines[2:]
+    assert hilo[-1].startswith('decisión timeouts')

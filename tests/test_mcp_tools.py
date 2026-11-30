@@ -140,3 +140,13 @@ def test_roots_skipped_when_env_fixed_or_unsupported(tmp_path, monkeypatch):
     ctx2 = SimpleNamespace(client_capabilities=SimpleNamespace(roots=object()), session=FakeSession(['file:///x']))
     asyncio.run(ensure_project(st2, ctx2))
     assert ctx2.session.calls == 0
+
+
+def test_checkpoint_avisa_paso_viejo(tmp_path):
+    st = state(tmp_path)
+    tool_checkpoint(st, T, objetivo='presupuestos', paso_actual='alerta al 80%; 41 tests')
+    out = tool_checkpoint(st, T, decisiones=['umbral: 90%'])
+    assert 'aviso: paso_actual sigue siendo «alerta al 80%; 41 tests»' in out
+    out = tool_checkpoint(st, T, paso_actual='alerta al 90%; 42 tests', decisiones=['umbral: 95%'])
+    assert 'aviso' not in out
+    assert 'aviso' not in tool_checkpoint(st, T, recetas=['pruebas: python -m pytest -q'])
